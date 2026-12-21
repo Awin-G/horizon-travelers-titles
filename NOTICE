@@ -1,0 +1,59 @@
+# Notices and third-party credits
+
+Traveler's Titles (Horizon) is an **unofficial, independent clean-room rewrite**
+inspired by [Traveler's Titles](https://modrinth.com/mod/travelers-titles)
+(project `JtifUr64`, [GitHub](https://github.com/YUNG-GANG/Traveler-s-Titles)) by
+YUNG and contributors. Traveler's Titles is licensed **LGPL-3.0-only**. This
+project is not a port or a translation of it and is not affiliated with,
+sponsored or endorsed by YUNG or the Traveler's Titles authors.
+
+No code, class files, mixins, textures, models, sounds, icons or language text
+from Traveler's Titles are included, copied or adapted. The implementation is
+new Rust code for Horizon's native mod API. The name is kept as a tribute.
+
+## What the package contains
+
+- **Code** in `src/lib.rs` and the build files: original work by Awin-G, MIT.
+- **Language files** in `assets/travelers_titles/lang/` (145 languages): original
+  text written or translated for this project with AI assistance. They cover
+  the mod's own 58 keys: the three subtitle labels, the three dimensions
+  (Overworld, The Nether, The End), and the names of 52 vanilla structures
+  (the structure names Minecraft 26.3 does not ship in its own language
+  files). They are **not official translations** and have not been reviewed
+  by native speakers; corrections are welcome. No Minecraft language file is
+  copied into this package, and no game-data tables are included.
+- **Icon** `icon.png`: original artwork drawn for this project. No Mojang or
+  upstream icons, textures or other artwork were used.
+- **Screenshots**: taken in a local Horizon test world; in-game imagery belongs
+  to its respective authors (Mojang; and where present in a screenshot, the
+  installed mods such as Terralith or Tectonic).
+
+## Terralith is not included
+
+[Terralith](https://modrinth.com/mod/terralith) by Stardust Labs is under the
+Stardust Labs License, which does not allow redistributing modified versions
+of its datapack or mod or using its works in another project. **No Terralith
+code, data, language file, biome/structure name table or translation is
+bundled in this repository or its packages.** Terralith titles work only when
+a Terralith mod for Horizon is installed locally; its own language files then
+provide Terralith's biome and structure names in the languages Terralith
+ships (24 languages), and in other languages this mod falls back to a title
+derived from the biome or structure id. The local development build that
+bundles additional Terralith translations for personal use is kept out of this
+public repository and release.
+
+## Minecraft / Mojang
+
+This project contains no Minecraft/Mojang code, assets or game-data tables.
+Vanilla biome names are resolved at runtime from the player's own game
+language files (keys `biome.minecraft.<id>`); vanilla structure names are
+resolved from this mod's own translation keys (`structure.minecraft.<id>`)
+because the game does not ship those names, with a fallback derived from the
+id. It reads the running game's data through Horizon's public mod API only:
+no network access, no file access outside the game's normal mod-data paths,
+and no collection of player data.
+
+## Licence
+
+MIT. See `LICENSE`. The original Traveler's Titles is LGPL-3.0-only and is
+credited here as inspiration only; no LGPL code is incorporated.
