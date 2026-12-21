@@ -50,10 +50,12 @@ Titles and contains no upstream code, assets or language text.
   `native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/e59da9094f0c2fdda6c627fe9eff22dec6a906f0`.
 - CI: language verification, project check, fmt/clippy, 8 unit tests, package build/check.
 - Official launcher 0.2.111 (Nightly `c666da0`, isolated homes): `mods add-github` installed
-  the `v0.1.0` release (SHA-256 matched); `native-build` produced `native-c666da0-26a3043c3011`
-  (API-only; `left_out: []`) for the Tectonic/Terralith-free run and
-  `native-c666da0-383f25f2f50e` (4 native mods; `left_out: []`) with Terralith + Tectonic
-  Reworked. Headless worlds verified biome titles (`minecraft:dark_forest`, `minecraft:plains`),
+  the `v0.1.0` release (SHA-256 matched); `native-build` produced
+  `native-c666da0-3e0d0e1bb93d` (API-only; `left_out: []`) without Terralith/Tectonic and
+  `native-c666da0-4ebe8f52ff37` (4 native mods; `left_out: []`) with Terralith + Tectonic
+  Reworked. The Tectonic/Terralith-free headless runs used an earlier build from the same
+  source (`native-c666da0-26a3043c3011`; only the README text changed afterwards). Headless
+  worlds verified biome titles (`minecraft:dark_forest`, `minecraft:plains`),
   a long structure title scaled to the screen (`minecraft:abandoned_camp_old_growth_spruce_taiga`,
   English and Chinese), a second structure (`minecraft:ocean_ruin_cold`), dimension titles
   (`minecraft:the_nether`, `minecraft:overworld`), default 10-minute cooldown suppression on
