@@ -34,8 +34,11 @@ jobs:
           VER="$(python3 -c 'import tomllib; print(tomllib.load(open("horizon-mod.toml", "rb"))["version"])')"
           test -f "target/horizon-mod/${ID}.hmod"
           unzip -l "target/horizon-mod/${ID}.hmod" | tee package-files.txt
-          if grep -Eq 'terralith/|biome\.terralith|structure\.terralith' package-files.txt; then
-            echo "::error::the package contains Terralith data"
+          # The package may contain our own translations whose keys are
+          # biome.terralith.* / structure.terralith.*, but no Terralith code,
+          # worldgen data, assets, language files or jar.
+          if grep -Eq '(^|/)(assets/terralith/|data/terralith/|data/minecraft/worldgen/)|terralith.*\.jar$' package-files.txt; then
+            echo "::error::the package contains Terralith code/data/assets/jar"
             exit 1
           fi
           cargo horizon-mod check "target/horizon-mod/${ID}.hmod"

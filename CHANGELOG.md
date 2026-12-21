@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.1.1 — own Terralith translations for all 145 languages; own-name fallback; rights-holder notice
+
+Adds this project's own translations of the Terralith names to the public package and makes
+the fallback order use our own English name before deriving a name from the id.
+
+### Added and changed
+
+- **145 languages × 182 keys, all own translations.** Adds 95 Terralith biomes
+  (`biome.terralith.<id>`) and 29 Terralith structures (`structure.terralith.<id>`, 11 named
+  by Terralith and 18 named by this project) to the 52 vanilla structures, 3 dimensions and 3
+  labels. The 85 `FULL` languages were already self-authored; for 0.1.1 the 24 official
+  languages were also given complete own translations of the 106 Terralith names (they
+  previously resolved Terralith names at runtime from a locally installed Terralith's own
+  language files, with only a few overrides bundled), and the 30 languages derived from them
+  follow their base. No Terralith official translation table is copied into the package.
+- **Fallback: own English name before the id.** `src/own_names.rs` (generated from the bundled
+  `en_us.json` by `tools/gen_names.py`) maps biome/structure ids to the mod's own English
+  names; `english_biome_name`/`english_structure_name` now try that table before the
+  title-cased id fallback. For example `terralith:alpha_islands_winter` falls back to
+  "Alpha Islands (Winter)" and `terralith:rubble_desert` to "Desert Rubble"; an unknown id
+  such as `terralith:brand_new_biome` still derives "Brand New Biome". New unit test: 9 tests
+  total.
+- **No Terralith code/data/assets/language files.** The package only references Terralith
+  biome/structure ids and English names and shows own translations of them. `NOTICE`,
+  `README.md`, `horizon-mod.toml` and the registry entry state the attribution, AI-assisted
+  own-translation provenance, no affiliation, and a rights-holder contact/removal commitment.
+  The release workflow rejects Terralith code/data/assets/jar in the package.
+- **Screenshot 05** (`05-terralith-title-zh_cn.png`): Terralith `forested_highlands` shows
+  this mod's own `zh_cn` translation **森林高地 / 群系** while Terralith is installed
+  (Terralith's own `zh_cn` says 林荫高地) — proof that the own table is used.
+- Version bump to 0.1.1; `registry/` kit updated to the 0.1.1 asset and five screenshots.
+  0.1.0 remains available at tag `v0.1.0` as the first public release (58 own keys, no
+  Terralith names).
+
+### Verification
+
+- `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (9 passed),
+  `python3 tools/verify_langs.py` (145 × 182; 95 Terralith biomes + 29 Terralith structures +
+  52 vanilla structures + 6 labels/dimensions), `python3 tools/gen_names.py`, and
+  `cargo horizon-mod check`/`build` at Horizon `c666da0` all pass.
+- Local package `travelers_titles-0.1.1.hmod`; the release page and registry entry carry the
+  final size and SHA-256, and the clean-archive rebuild matches the GitHub Actions Release
+  build.
+- Official Horizon launcher 0.2.111 (isolated homes, Nightly `c666da0`):
+  `mods add-github` installed `v0.1.1` (SHA-256 matched); `native-build` succeeded with
+  `left_out: []` both TT-only and with the 4 native mods (Terralith + Tectonic Reworked), and
+  the release build was verified in-world.
+- Own-translation runtime evidence: in a world with a locally installed Terralith +
+  Tectonic Reworked, entering `terralith:forested_highlands` logged
+  `title kind=biome id=terralith:forested_highlands key=biome.terralith.forested_highlands`
+  and displayed **森林高地 / 群系** (own zh_cn; Terralith's official zh_cn is 林荫高地),
+  screenshot `05-terralith-title-zh_cn.png` (`native-c666da0-43376df9c2e1`, same package
+  content, local build before release).
+- Provenance comparison: of the 2,544 Terralith official entries across the 24 official
+  languages, 640 of our own renderings coincide with Terralith's official translation
+  (25.2%, mostly proper names and short terms) and 1,904 differ; the 85 `FULL` languages
+  were already self-authored and were not re-translated.
+- 0.1.0 regression evidence (biome/structure/dimension titles, long-title scaling, config
+  defaults/hot reload, 10-minute cooldown) remains as recorded in the 0.1.0 section below;
+  the title-detection/scheduling logic is unchanged in 0.1.1.
+- Not separately verified: multiple clients with different languages, a dedicated server,
+  and the remote-server custom-fade fallback.
+
 ## 0.1.0 — first public release
 
 Traveler's Titles for Horizon 26.3: localized biome, structure and dimension title cards

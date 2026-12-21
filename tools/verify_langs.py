@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Verify the bundled language files.
 
-The public package ships only the mod's own 58 keys per language:
-  * travelers_titles.subtitle.{biome,structure,dimension}
-  * travelers_titles.dimension.minecraft.{overworld,the_nether,the_end}
-  * structure.minecraft.<id> for the 52 vanilla structures
+The public package ships 145 languages with the mod's own 182-key tables:
 
-It must not ship Terralith-derived names or translations, biome keys resolved
-from the game, or any copied Mojang language file. This check fails if a
-`biome.*` or `structure.terralith.*` key appears, if any language misses a key
-or has an empty value, or if the language file count changes.
+  * travelers_titles.subtitle.{biome,structure,dimension}       (3)
+  * travelers_titles.dimension.minecraft.{overworld,the_nether,the_end} (3)
+  * structure.minecraft.<id> for the 52 vanilla structures      (52)
+  * biome.terralith.<id> for the 95 Terralith biomes            (95)
+  * structure.terralith.<id> for the 29 Terralith structures    (29)
+
+The Terralith entries are this project's own translations, written from the
+English display names / ids; the package does not contain Terralith's code,
+worldgen data, assets or language files. Vanilla biome names are not bundled:
+the client reads them from the player's own game files (`biome.minecraft.*`).
+
+This check fails on a missing/extra key, an empty value, or an unexpected key
+prefix (for example `biome.minecraft.*` or `biome.<othermod>.*`).
 """
 from __future__ import annotations
 
@@ -20,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LANG_DIR = ROOT / "assets" / "travelers_titles" / "lang"
 EXPECTED_LANGS = 145
-EXPECTED_KEYS = 58
+EXPECTED_KEYS = 182
 OWN_SUBTITLES = {
     "travelers_titles.subtitle.biome",
     "travelers_titles.subtitle.structure",
@@ -32,6 +38,8 @@ OWN_DIMENSIONS = {
     "travelers_titles.dimension.minecraft.the_end",
 }
 VANILLA_STRUCTURES = 52
+TERRALITH_BIOMES = 95
+TERRALITH_STRUCTURES = 29
 
 
 def main() -> int:
@@ -52,12 +60,14 @@ def main() -> int:
         for key, value in data.items():
             if not isinstance(value, str) or not value.strip():
                 problems.append(f"{path.name}: empty or non-string value for {key}")
-            if key.startswith("biome."):
-                problems.append(f"{path.name}: bundled biome key {key} (must resolve at runtime)")
-            if key.startswith("structure.terralith."):
-                problems.append(f"{path.name}: bundled Terralith key {key} (must come from Terralith)")
-            if "terralith" in value.lower():
-                problems.append(f"{path.name}: Terralith text in {key}")
+            if key.startswith("biome.minecraft."):
+                problems.append(f"{path.name}: bundled vanilla biome key {key} (must resolve from the game)")
+            if key.startswith("biome.") and not key.startswith("biome.terralith."):
+                problems.append(f"{path.name}: unexpected biome key {key}")
+            if key.startswith("structure.") and not (
+                key.startswith("structure.minecraft.") or key.startswith("structure.terralith.")
+            ):
+                problems.append(f"{path.name}: unexpected structure key {key}")
         file_keys = set(data)
         if keys is None:
             keys = file_keys
@@ -66,25 +76,38 @@ def main() -> int:
         if len(file_keys) != EXPECTED_KEYS:
             problems.append(f"{path.name}: {len(file_keys)} keys, expected {EXPECTED_KEYS}")
     if keys is not None:
-        missing = OWN_SUBTITLES | OWN_DIMENSIONS
-        if not missing <= keys:
-            problems.append(f"missing own keys: {sorted(missing - keys)}")
-        structure_keys = {k for k in keys if k.startswith("structure.minecraft.")}
-        if len(structure_keys) != VANILLA_STRUCTURES:
-            problems.append(
-                f"{len(structure_keys)} structure.minecraft keys, expected {VANILLA_STRUCTURES}"
-            )
-        if keys != (missing | structure_keys):
-            problems.append(f"unexpected keys: {sorted(keys - (missing | structure_keys))}")
+        groups = {
+            "own subtitles": OWN_SUBTITLES,
+            "own dimensions": OWN_DIMENSIONS,
+            "vanilla structures": {k for k in keys if k.startswith("structure.minecraft.")},
+            "Terralith biomes": {k for k in keys if k.startswith("biome.terralith.")},
+            "Terralith structures": {k for k in keys if k.startswith("structure.terralith.")},
+        }
+        expected_counts = {
+            "own subtitles": 3,
+            "own dimensions": 3,
+            "vanilla structures": VANILLA_STRUCTURES,
+            "Terralith biomes": TERRALITH_BIOMES,
+            "Terralith structures": TERRALITH_STRUCTURES,
+        }
+        for name, group in groups.items():
+            if len(group) != expected_counts[name]:
+                problems.append(
+                    f"{name}: {len(group)} keys, expected {expected_counts[name]}"
+                )
+        covered = set().union(*groups.values())
+        if covered != keys:
+            problems.append(f"unexpected keys: {sorted(keys - covered)}")
     if problems:
         print("FAIL: language check")
         for problem in problems:
             print("  -", problem)
         return 1
     print(
-        f"OK: {len(files)} languages x {EXPECTED_KEYS} own keys "
-        f"({len(OWN_SUBTITLES)} subtitles + {len(OWN_DIMENSIONS)} dimensions + "
-        f"{VANILLA_STRUCTURES} vanilla structures); no bundled biome or Terralith names"
+        f"OK: {len(files)} languages x {EXPECTED_KEYS} keys "
+        f"({TERRALITH_BIOMES} Terralith biomes + {TERRALITH_STRUCTURES} Terralith structures + "
+        f"{VANILLA_STRUCTURES} vanilla structures + 6 labels/dimensions); "
+        "all Terralith and vanilla-structure names are the mod's own translations"
     )
     return 0
 

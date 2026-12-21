@@ -14,33 +14,61 @@ new Rust code for Horizon's native mod API. The name is kept as a tribute.
 ## What the package contains
 
 - **Code** in `src/lib.rs` and the build files: original work by Awin-G, MIT.
-- **Language files** in `assets/travelers_titles/lang/` (145 languages): original
-  text written or translated for this project with AI assistance. They cover
-  the mod's own 58 keys: the three subtitle labels, the three dimensions
-  (Overworld, The Nether, The End), and the names of 52 vanilla structures
-  (the structure names Minecraft 26.3 does not ship in its own language
-  files). They are **not official translations** and have not been reviewed
-  by native speakers; corrections are welcome. No Minecraft language file is
-  copied into this package, and no game-data tables are included.
+- **Language files** in `assets/travelers_titles/lang/` (145 languages, 182
+  keys each): original text written or translated for this project with AI
+  assistance. They cover the mod's own 58 keys (the three subtitle labels, the
+  three dimensions, and the names of 52 vanilla structures that Minecraft 26.3
+  does not name in its own language files), plus **the names of 95 Terralith
+  biomes and 29 Terralith structures** (11 Terralith structures are named by
+  Terralith; the other 18 are unnamed there and were named by this project).
+  Terralith names are referenced by biome/structure id
+  and were translated for this project from their English display names; they
+  are **not copies of Terralith's language files** and are **not official
+  Terralith translations**. They are AI-assisted and not reviewed by native
+  speakers; proper names and some short renderings may coincide with
+  Terralith's official wording, while many differ. No Minecraft language file
+  is copied into this package, and no game-data tables are included.
 - **Icon** `icon.png`: original artwork drawn for this project. No Mojang or
   upstream icons, textures or other artwork were used.
-- **Screenshots**: taken in a local Horizon test world; in-game imagery belongs
+- **Screenshots**: taken in local Horizon test worlds; in-game imagery belongs
   to its respective authors (Mojang; and where present in a screenshot, the
-  installed mods such as Terralith or Tectonic).
+  installed mods such as Terralith or Tectonic). `05-terralith-title-zh_cn.png`
+  was captured with a locally installed Terralith mod and shows this mod's own
+  `zh_cn` translation of `terralith:forested_highlands` (森林高地), not
+  Terralith's official translation (林荫高地).
 
-## Terralith is not included
+## Terralith
 
-[Terralith](https://modrinth.com/mod/terralith) by Stardust Labs is under the
-Stardust Labs License, which does not allow redistributing modified versions
-of its datapack or mod or using its works in another project. **No Terralith
-code, data, language file, biome/structure name table or translation is
-bundled in this repository or its packages.** Terralith titles work only when
-a Terralith mod for Horizon is installed locally; its own language files then
-provide Terralith's biome and structure names in the languages Terralith
-ships (24 languages), and in other languages this mod falls back to a title
-derived from the biome or structure id. The local development build that
-bundles additional Terralith translations for personal use is kept out of this
-public repository and release.
+[Terralith](https://modrinth.com/mod/terralith) is created by Stardust Labs
+(https://www.stardustlabs.net) under the Stardust Labs License. This project
+is **unofficial** and is not affiliated with, sponsored or endorsed by
+Stardust Labs or the Terralith authors.
+
+**No Terralith code, world-generation data, data-pack files, assets,
+textures, models, sounds, language files or jar are included in this
+repository or its packages.** No modified or converted Terralith data pack or
+Terralith mod is distributed here. To show a title when a player enters a
+Terralith biome or structure, this mod references Terralith's biome/structure
+ids and English display names (for example `biome.terralith.alpine_highlands`)
+and displays **its own translations** of those names. The translations were
+written for this project with AI assistance from the English names/ids; they
+are not copied from Terralith's language files and are not official
+translations. Terralith is credited and linked here as the source of the
+biomes and structures the titles identify.
+
+If you are a rights holder and believe any content in this repository or a
+release package infringes your rights, please open an issue at
+<https://github.com/Awin-G/horizon-travelers-titles/issues> (or contact the
+maintainer, Awin-G, via GitHub) and we will remove or revise the content
+promptly.
+
+## Takedown / rights-holder contact
+
+This is an unofficial compatibility and translation project. If Stardust Labs
+or any other rights holder objects to any Terralith names, translations or
+other content here, contact us via the issue tracker above and we will remove
+or adjust the affected content promptly. We do not require a formal process:
+a short message identifying the content is enough.
 
 ## Minecraft / Mojang
 

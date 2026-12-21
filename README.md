@@ -30,18 +30,24 @@ Horizon 26.3.
   the current language and font, the client scales that title down and keeps it centred,
   preserving the 2:1 title/subtitle hierarchy. Titles that already fit are drawn entirely by
   the vanilla title layer, unchanged.
-- **145 languages for the mod's own names.** The package ships its own translations in 145
-  languages for 58 keys: the three subtitle labels, the three dimensions (Overworld, The
-  Nether, The End), and the names of **52 vanilla structures** — including the `Abandoned Camp`
-  variants, `Dappled Forest` and the other 26.3 structures that Minecraft does not name in its
-  own language files.
+- **145 languages, all names written for this project.** The package ships its own
+  translations in 145 languages for **182 keys**: the three subtitle labels, the three
+  dimensions (Overworld, The Nether, The End), the names of **52 vanilla structures**
+  (including the `Abandoned Camp` variants, `Dappled Forest` and the other 26.3 structures
+  that Minecraft does not name in its own language files), and the names of **95 Terralith
+  biomes + 29 Terralith structures** referenced by id. Terralith names were translated for
+  this project from their English display names; they are not official Terralith
+  translations and are not copied from Terralith's language files.
 - **Vanilla biomes come from your game.** Vanilla biome names use the game's own
   `biome.minecraft.<id>` translations at runtime, in whatever language each player selected.
-- **Terralith support when you install Terralith.** If a Terralith mod for Horizon is installed
-  locally, its biomes and structures get titles too. Terralith's own language files provide
-  its names in the 24 languages Terralith ships; in other languages the mod falls back to a
-  name derived from the biome/structure id. **No Terralith data or translation is bundled**;
-  see [Terralith](#terralith).
+- **Terralith support without bundling Terralith.** If a Terralith mod for Horizon is
+  installed, its biomes and structures get titles from this mod's own 145-language name
+  table; Terralith's own language files are not needed for the title text. **No Terralith
+  code, worldgen data, assets or language files are bundled**; see [Terralith](#terralith).
+- **Fallback: our own name before the id.** If the selected language has no entry for a key,
+  the server uses this mod's own English name for that id (the same table as `en_us`) before
+  falling back to a title-cased name derived from the id. Unknown/new ids still get the
+  derived fallback, so a missing translation never shows a raw key.
 - **Per-save config, hot-reloaded.** `config/travelers_titles-server.toml`, or a copy in the
   world's `serverconfig/`, changes dwell, combat, cooldown, queues, fades and toggles without a
   restart. No commands and no settings screen.
@@ -53,7 +59,7 @@ Horizon 26.3.
 | Horizon | 26.3, native API 0.2; pinned to `c666da0ce8ba97d5542e9d321d40f9df10455e29` |
 | Side | `both` — install it on the client (singleplayer / LAN host) or on the server |
 | Mixin / module | none; API-only native mod (`capabilities = ["registries"]`) |
-| Terralith | optional, not included; titles for Terralith biomes/structures need a locally installed Terralith mod |
+| Terralith | optional, not included; a Terralith mod is needed for its biomes/structures to exist in a world. Titles use this mod's own name table, not Terralith's language files |
 | Minecraft / Mojang data | none included; no game-data tables; no copied language files |
 
 **Multiplayer:** the title detection runs on the server side (`server_tick`), because structure
@@ -130,29 +136,58 @@ default.
 
 ## Names, languages and Terralith
 
-- **Bundled translation keys (58 per language, 145 languages):**
-  `travelers_titles.subtitle.{biome,structure,dimension}`,
-  `travelers_titles.dimension.minecraft.{overworld,the_nether,the_end}`, and
-  `structure.minecraft.<id>` for the 52 vanilla structures MC 26.3 does not name itself.
+- **Bundled translation keys (182 per language, 145 languages):**
+  - `travelers_titles.subtitle.{biome,structure,dimension}` and
+    `travelers_titles.dimension.minecraft.{overworld,the_nether,the_end}` (6);
+  - `structure.minecraft.<id>` for the 52 vanilla structures MC 26.3 does not name itself;
+  - `biome.terralith.<id>` for the 95 Terralith biomes;
+  - `structure.terralith.<id>` for the 29 Terralith structures (11 named by Terralith and 18
+    named by this project).
   All values are original text written or translated for this project, **AI-assisted and not
   official translations**; they have not been reviewed by native speakers. English variants,
   constructed languages and small languages are best-effort, and a few proper names are left
   untranslated. Corrections are welcome as issues or pull requests.
+- **How the Terralith names were made.** Terralith names are referenced by id and translated
+  for this project from their English display names. In 0.1.0 the package shipped only 58 own
+  keys; in the 24 official languages Terralith names came from a locally installed
+  Terralith's own language files at runtime (with a few local overrides bundled). For 0.1.1,
+  complete own translations of the 106 Terralith names were added for all 24 official
+  languages too (the 30 languages derived from them follow their base), so every one of the
+  145 languages now carries its own 182-key table and Terralith's language files are no longer
+  needed for the title text. Many non-proper-name renderings differ from Terralith's official
+  translations (for example this mod shows `森林高地` for `terralith:forested_highlands`,
+  where Terralith's `zh_cn` file says `林荫高地`); proper names such as Yellowstone and some
+  short names may naturally match. The public package contains no Terralith language file;
+  see [Terralith](#terralith).
 - **Vanilla biomes** are resolved by the client from the player's own game language files
   (`biome.minecraft.<id>`); no Minecraft language file is copied into this package.
-- **Terralith:** **no Terralith code, data, names or translations are bundled.** When a
-  Terralith mod for Horizon is installed locally, its `biome.terralith.*` and
-  `structure.terralith.*` entries come from that mod's own language files (Terralith ships 24
-  languages), so its biomes and structures get their proper names in those languages. In other
-  languages, and for the Terralith structures that Terralith itself leaves unnamed, the title
-  falls back to a readable English name derived from the id (for example
-  `terralith:cave/andesite_caves` → "Andesite Caves",
-  `terralith:abandoned_camp/alpine_highlands` → "Abandoned Camp"). The earlier local
-  development build that bundled 145-language Terralith translations is not published,
-  because the Stardust Labs License does not allow redistributing Terralith's works or
-  translations of them.
-- **Fallback:** if no loaded language defines a key, the server's fallback is an English name
-  derived from the id, so a missing translation never shows a raw key.
+- **Fallback order.** (1) the selected language's entry over this mod's bundled language
+  files, the game's language files and any locally installed mod language files; (2) if no
+  loaded language has the key, the server's own English name for that id, from the table
+  generated into `src/own_names.rs` from the bundled `en_us` table — so missing languages
+  show our own English name; (3) only an id our table does not know falls back to a
+  title-cased name derived from the id (for example `terralith:brand_new_biome` →
+  "Brand New Biome"). The fallback is part of the title component, so it works on remote
+  servers and for players without the mod too.
+
+### Terralith
+
+[Terralith](https://modrinth.com/mod/terralith) is created by Stardust Labs
+(<https://www.stardustlabs.net>) under the Stardust Labs License. This project is
+**unofficial** and is not affiliated with, sponsored or endorsed by Stardust Labs or the
+Terralith authors.
+
+**No Terralith code, worldgen data, data-pack files, assets, textures, models, sounds,
+language files or jar are included in this repository or its packages**, and no modified or
+converted Terralith data pack/mod is distributed here. To let Horizon players understand
+Terralith's biomes and structures, this mod only references their ids and English display
+names and shows its own translations of those names. Terralith is credited and linked as the
+source of those names.
+
+If you are a rights holder and believe any content here infringes your rights, please open
+an issue at <https://github.com/Awin-G/horizon-travelers-titles/issues> (or contact Awin-G via
+GitHub) and we will remove or revise the affected content promptly — no formal process
+needed. See `NOTICE` for the full statement.
 
 ## Known limitations
 
@@ -160,9 +195,11 @@ default.
   the vanilla title channel, so titles are centred, white with shadow, and fade in/stay/out.
   There is no configurable colour, size or position (`Horizon` 0.2 does not export
   `TextStyle` to mods), no custom sound, no action-bar text and no settings screen.
-- **No Terralith translations bundled**, as described above. Terralith names rely on the
-  locally installed Terralith's own language files; Terralith's 24 languages are the only
-  languages in which its names are localized by this mod's setup.
+- **Terralith names are our own translations, not official.** They are AI-assisted and may
+  differ from Terralith's official wording; no Terralith data pack/mod is included or
+  distributed, and we remove or revise content if a rights holder asks. Terralith is still
+  required in the world for its biomes and structures to generate; this mod only supplies
+  the titles.
 - **Structure detection boundaries.** `structures_at` only sees structure starts in loaded
   chunks that the generator can resolve. A structure may be noticed a tick or two after its
   chunk arrives; when several structures overlap at one position, one title is shown per
@@ -194,54 +231,63 @@ default.
 | ![Long structure title scaled to fit](screenshots/02-structure-title-scaling.png) | ![Biome title](screenshots/01-biome-title.png) |
 | **Structure title, long name scaled to the screen** (English) | **Biome title** (English) |
 | ![Dimension title](screenshots/03-dimension-title.png) | ![Chinese structure title](screenshots/04-structure-title-zh_cn.png) |
-| **Dimension title** (English) | **Structure title in Chinese** (the same 58 own keys, 145 languages) |
+| **Dimension title** (English) | **Structure title in Chinese** (own keys, 145 languages) |
+| ![Terralith biome title in Chinese](screenshots/05-terralith-title-zh_cn.png) | |
+| **Terralith `forested_highlands` → 森林高地 / 群系** — this mod's own `zh_cn` translation, with Terralith installed (Terralith's official `zh_cn` says 林荫高地) | |
 
-Captured in a local test world with the release build on the official Horizon launcher.
+Captured in local test worlds on the official Horizon launcher. Screenshots 01–04 are from a
+vanilla-only test world; screenshot 05 is from a test world with a locally installed Terralith
+mod (not included in this repository).
 
 ## Verification
 
-- `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (**8 tests**:
-  id keys and fallbacks, config defaults/parsing/clamping, cooldown history, dwell/combat
-  eligibility, long-title scaling and fade alpha), `python3 tools/verify_langs.py` (145
-  languages × 58 own keys, no `biome.*` or Terralith keys) and `cargo horizon-mod build` /
-  `check` at Horizon `c666da0` all pass. The package is 241,883 bytes before the README
-  verification text was finalised; the release page and registry entry carry the final size
-  and SHA-256. `cargo horizon-mod check` reports no licence warning and no data errors.
-- **Official Horizon launcher 0.2.111, Nightly `c666da0`, isolated launcher/game homes.**
-  The package was installed with `mods add-github` from the public repository's `v0.1.0`
-  release (the installed SHA-256 matched the registry entry), `native-build` produced
-  `native-c666da0-…` with `left_out: []`, and a new test world ran headless. Log and
-  screenshot evidence:
-  - **Biome:** title logged for `minecraft:dark_forest` at tick 105 (after the 5-second dwell)
-    and for `minecraft:plains` on a later entry; screenshot `01-biome-title.png`.
-  - **Structure:** `minecraft:abandoned_camp_old_growth_spruce_taiga` logged after its 5-second
-    dwell; its long English name scaled down to fit at 4x while keeping the subtitle 2:1, and
-    the Chinese name `原始云杉针叶林废弃营地` did the same; screenshots
-    `02-structure-title-scaling.png` and `04-structure-title-zh_cn.png`. A second vanilla
-    structure (`minecraft:ocean_ruin_cold`) was also detected while moving through a world.
-  - **Dimension:** `minecraft:the_nether` and `minecraft:overworld` titles logged on dimension
-    changes; screenshot `03-dimension-title.png`.
-  - **Config:** defaults generated at `config/travelers_titles-server.toml` with
-    `first_time_only = false`, `cooldown_ticks = 12000`, `dwell_ticks = 100`,
-    `combat_ticks = 160`. Editing the file to `dwell_ticks = 20`, `cooldown_ticks = 0` and
-    toggling `show_biomes` / `show_structures` / `show_dimensions` hot-reloaded within about a
-    second and changed what announced (structure re-announced after 20 ticks).
-  - **Cooldown:** with the default `cooldown_ticks = 12000`, leaving `minecraft:forest` and
-    re-entering it within the same session did not announce it again; the title log stayed
-    unchanged for 6.5 s after the re-entry.
-  - No worldgen errors or panics; the only worldgen lines were Terralith's own data-pack
-    warnings in the combined run.
-- **With a locally installed Terralith** (private test build; not bundled): the same package
-  loaded alongside Terralith and Tectonic Reworked (`native-c666da0-383f25f2f50e`, 4 native
-  mods, `left_out: []`). Entering `terralith:alpine_highlands` produced the title
-  `高山高地` / `群系` from Terralith's own `zh_cn` language file, proving the public package
-  resolves Terralith names at runtime without shipping any Terralith text; `minecraft:forest`
-  was titled in the same world, and its repeat was suppressed by the cooldown.
+- **Static checks (local + CI):** `cargo fmt -- --check`, `cargo clippy --all-targets -- -D
+  warnings`, `cargo test` (**9 tests**: id keys and fallbacks, own-name-before-id fallback
+  order, config defaults/parsing/clamping, cooldown history, dwell/combat eligibility,
+  long-title scaling and fade alpha), `python3 tools/verify_langs.py` (145 languages × 182
+  keys: 95 Terralith biomes + 29 Terralith structures + 52 vanilla structures + 6
+  labels/dimensions; no empty values or unexpected prefixes), `python3 tools/gen_names.py`
+  (regenerates `src/own_names.rs` from `en_us.json`) and `cargo horizon-mod build` /
+  `check` at Horizon `c666da0` all pass. `cargo horizon-mod check` reports no licence warning
+  and no data errors; the release workflow rejects Terralith data/code/assets/jar in the
+  package. (Locally the wasm32 target is installed for Rust 1.99.1, so `cargo horizon-mod
+  check` was run with `RUSTUP_TOOLCHAIN=1.99.1-x86_64-unknown-linux-gnu`; CI installs the
+  target for its toolchain.)
+- **Package:** `travelers_titles-0.1.1.hmod` contains the 145 language files (182 keys
+  each), `src/`, `Cargo.*`, `horizon-mod.toml`, `LICENSE`, `NOTICE`, `README.md`, `icon.png`
+  and `uses.json`, and no Terralith code, worldgen data, assets, language files or jar. The
+  release page and registry entry carry the final size and SHA-256; the release workflow
+  builds the asset from the tag and rejects Terralith code/data/assets/jar in the package.
+- **Official Horizon launcher 0.2.111, Nightly `c666da0`, isolated launcher/game homes:
+  v0.1.1 release.** The package was installed with `mods add-github` from the public
+  repository's `v0.1.1` release (installed SHA-256 matched the registry entry); `native-build`
+  succeeded with `left_out: []` both without Terralith/Tectonic and with Terralith + Tectonic
+  Reworked, and the release build was verified in-world. See `CHANGELOG.md` for the full
+  0.1.1 verification log and build IDs.
+- **Own Terralith translation, in-world (0.1.1):** with a locally installed Terralith and
+  Tectonic Reworked, entering `terralith:forested_highlands` logged
+  `title kind=biome id=terralith:forested_highlands key=biome.terralith.forested_highlands`
+  and displayed **森林高地 / 群系** — this mod's own `zh_cn` translation; Terralith's own
+  `zh_cn` language file calls that biome 林荫高地. This proves the bundled own table takes
+  precedence over Terralith's language files. Screenshot `05-terralith-title-zh_cn.png`
+  (test build `native-c666da0-43376df9c2e1`, 4 native mods, `left_out: []`).
+- **Fallback chain:** unit tests cover own English names that differ from a title-cased id
+  (`terralith:alpha_islands_winter` → "Alpha Islands (Winter)", `terralith:rubble_desert` →
+  "Desert Rubble", `minecraft:abandoned_camp_old_growth_spruce_taiga` → "Old Growth Spruce
+  Taiga Abandoned Camp") and unknown ids (`terralith:brand_new_biome` → "Brand New Biome").
+  In-game, the resolved selected-language/own-English/id order is the same code path.
+- **0.1.0 regression evidence (still valid for the unchanged title logic):** the earlier
+  public package `v0.1.0` (58 own keys, no Terralith names) was installed with
+  `mods add-github` and tested headless: `minecraft:dark_forest` at tick 105 after the
+  5-second dwell, `minecraft:plains`, `minecraft:the_nether`/`minecraft:overworld` on
+  dimension changes, `minecraft:abandoned_camp_old_growth_spruce_taiga` (long English and
+  Chinese names scaled to fit; screenshots 01–04), `minecraft:ocean_ruin_cold`, config
+  defaults and hot reload, and the 10-minute cooldown suppressing a repeat entry. Those runs
+  used `native-c666da0-3e0d0e1bb93d` (TT-only) and `native-c666da0-4ebe8f52ff37` (4 mods);
+  the 0.1.0 release and notes remain available at tag `v0.1.0`.
 - **Not verified on the official build:** multiplayer multiple clients with different
-  languages, a dedicated server, and the remote-server custom-fade fallback. The title
-  sending/cooldown/dwell/combat logic was tested in the local development build over many
-  worlds in earlier iterations; the final code is the same and the official build re-verified
-  the title paths listed above.
+  languages, a dedicated server, and the remote-server custom-fade fallback. Dedicated
+  server/multi-client behavior follows the same server API as the tested singleplayer world.
 
 ## Credits and licence
 
@@ -251,8 +297,12 @@ Captured in a local test world with the release build on the official Horizon la
   mixins, textures, models, sounds, icons or language text from Traveler's Titles are
   included**. It is not a port or a translation, and is not affiliated with or endorsed by
   YUNG or the Traveler's Titles authors.
-- **Terralith** by Stardust Labs: not included; installed separately by the user if wanted.
-  No Terralith data, names or translations are in this repository or release.
+- **Terralith** by Stardust Labs (<https://www.stardustlabs.net>): not included; installed
+  separately by the user if wanted. This project is unofficial and not affiliated with or
+  endorsed by Stardust Labs. It contains no Terralith code, worldgen data, assets or language
+  files; it references Terralith biome/structure ids and English names and shows its own
+  translations of those names (AI-assisted, not official). Rights holders can ask us to
+  remove or revise content via the issue tracker.
 - **Minecraft / Mojang:** no code, assets or game-data tables included; vanilla biome names
   are read from the player's own game files at runtime.
 - **This project** (code, icon, original translations): MIT, by Awin-G. See `LICENSE` and

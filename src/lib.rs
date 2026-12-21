@@ -14,11 +14,15 @@
 //!   `<world>/horizon-mod-data/travelers_titles/visited.txt`) is queued once
 //!   the title is actually shown; cancelled titles are not recorded;
 //! * titles are sent as translatable components (`biome.<ns>.<id>`,
-//!   `structure.<ns>.<id>`, `travelers_titles.*`) with an English fallback,
-//!   so every client resolves them in its own selected language over the
-//!   bundled `assets/travelers_titles/lang/<code>.json` files (the mod's own
-//!   labels, dimension names and 52 structure names), a locally installed
-//!   Terralith's lang files when present, and Minecraft's own lang files;
+//!   `structure.<ns>.<id>`, `travelers_titles.*`) with an English fallback.
+//!   Each client resolves them in its own selected language over the bundled
+//!   `assets/travelers_titles/lang/<code>.json` files (this mod's own
+//!   translations for 145 languages, including the Terralith biome and
+//!   structure names it references by id), a locally installed Terralith's
+//!   lang files and Minecraft's own lang files. When the selected language
+//!   has no entry for a key, the fallback is this mod's own English name for
+//!   the id when one exists; only an id this mod does not know falls back to
+//!   a title-cased name derived from the id;
 //! * a per-entry dwell (`dwell_ticks`, default 5 s) keeps a title from
 //!   covering the screen when crossing a border; leaving or switching a
 //!   biome/structure restarts that timer;
@@ -51,6 +55,8 @@ use mod_api::{
     LivingDamagePostEvent, PlayerRef, RegisterConfigsEvent, ServerHost, ServerTickEvent,
     ServerTickPhase, Text,
 };
+
+mod own_names;
 
 const MOD_ID: &str = "travelers_titles";
 
@@ -380,18 +386,29 @@ fn title_case_words(path: &str) -> String {
     out
 }
 
-/// Last-resort English for a biome with no translation key: the last path
+/// English fallback for a biome when the selected language has no entry:
+/// this mod's own English name for the id when it has one (Terralith biomes
+/// are referenced by id), otherwise a name derived from the last path
 /// segment, so `terralith:cave/andesite_caves` reads "Andesite Caves".
 fn english_biome_name(id: &str) -> String {
+    if let Some(name) = own_names::biome(id) {
+        return name.to_owned();
+    }
     let (_, path) = split_id(id);
     let last = path.rsplit('/').next().unwrap_or(path);
     title_case_words(last)
 }
 
-/// Last-resort English for a structure with no translation key. Terralith's
-/// `underground/...` structures are named by their last segment ("Giant Bee
-/// Hive"); `abandoned_camp/alpine_highlands` by its first ("Abandoned Camp").
+/// English fallback for a structure when the selected language has no entry:
+/// this mod's own English name for the id when it has one (the 52 vanilla
+/// structures and the Terralith structures, referenced by id), otherwise a
+/// name derived from the path: Terralith's `underground/...` structures by
+/// their last segment ("Giant Bee Hive"), `abandoned_camp/alpine_highlands`
+/// by its first ("Abandoned Camp").
 fn english_structure_name(id: &str) -> String {
+    if let Some(name) = own_names::structure(id) {
+        return name.to_owned();
+    }
     let (_, path) = split_id(id);
     let segment = if let Some(rest) = path.strip_prefix("underground/") {
         rest
@@ -1496,12 +1513,51 @@ mod tests {
         );
         assert_eq!(
             english_structure_name("minecraft:village_plains"),
-            "Village Plains"
+            "Plains Village"
         );
         assert_eq!(english_dimension_name("minecraft:the_nether"), "The Nether");
         assert_eq!(
             english_dimension_name("example:foo_bar"),
             "example: Foo Bar"
+        );
+    }
+
+    #[test]
+    fn own_english_names_are_used_before_the_id_fallback() {
+        // These differ from a title-cased id, so they prove the own table is
+        // consulted first (the "match our own translation" fallback step).
+        assert_eq!(
+            english_biome_name("terralith:alpha_islands_winter"),
+            "Alpha Islands (Winter)"
+        );
+        assert_eq!(
+            english_biome_name("terralith:skylands_summer"),
+            "Skylands (Summer)"
+        );
+        assert_eq!(
+            english_structure_name("terralith:rubble_desert"),
+            "Desert Rubble"
+        );
+        assert_eq!(
+            english_structure_name("terralith:mage_tower_autumn"),
+            "Mage Tower (Autumn)"
+        );
+        assert_eq!(
+            english_structure_name("minecraft:abandoned_camp_old_growth_spruce_taiga"),
+            "Old Growth Spruce Taiga Abandoned Camp"
+        );
+        // An id our own table does not know still gets the derived fallback.
+        assert_eq!(
+            english_biome_name("terralith:brand_new_biome"),
+            "Brand New Biome"
+        );
+        assert_eq!(
+            english_structure_name("terralith:brand_new_tower"),
+            "Brand New Tower"
+        );
+        assert_eq!(
+            english_structure_name("example:underground/new_ruin"),
+            "New Ruin"
         );
     }
 
