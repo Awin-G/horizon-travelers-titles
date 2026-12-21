@@ -40,13 +40,17 @@ the fallback order use our own English name before deriving a name from the id.
   `python3 tools/verify_langs.py` (145 × 182; 95 Terralith biomes + 29 Terralith structures +
   52 vanilla structures + 6 labels/dimensions), `python3 tools/gen_names.py`, and
   `cargo horizon-mod check`/`build` at Horizon `c666da0` all pass.
-- Local package `travelers_titles-0.1.1.hmod`; the release page and registry entry carry the
-  final size and SHA-256, and the clean-archive rebuild matches the GitHub Actions Release
-  build.
+- Package `travelers_titles-0.1.1.hmod`: **485,216 bytes**, SHA-256
+  `b2a78dc9ef9938d9eaff7f8b076f03444efe22eebae2793b7e6b06ba60e4706a`; clean-archive rebuild and
+  the GitHub Actions Release build match; the registry entry and PR body carry the same value.
 - Official Horizon launcher 0.2.111 (isolated homes, Nightly `c666da0`):
-  `mods add-github` installed `v0.1.1` (SHA-256 matched); `native-build` succeeded with
-  `left_out: []` both TT-only and with the 4 native mods (Terralith + Tectonic Reworked), and
-  the release build was verified in-world.
+  `mods add-github` installed `v0.1.1` (SHA-256 matched; origin tag/commit/asset recorded);
+  `native-build` succeeded with `left_out: []` both TT-only (`native-c666da0-c4086716ef4f`,
+  appleskin_hzn + travelers_titles 0.1.1) and with the 4 native mods (Terralith + Tectonic
+  Reworked; `native-c666da0-9af02eed0b0b`). Release-build world `TT-rel11` (seed 42): logged
+  `title kind=biome id=terralith:forested_highlands key=biome.terralith.forested_highlands`
+  at tick 1896 and displayed **森林高地 / 群系**; TT-only world `TT-011`: logged
+  `minecraft:old_growth_pine_taiga` at tick 24 (dwell_ticks=20 test config).
 - Own-translation runtime evidence: in a world with a locally installed Terralith +
   Tectonic Reworked, entering `terralith:forested_highlands` logged
   `title kind=biome id=terralith:forested_highlands key=biome.terralith.forested_highlands`
