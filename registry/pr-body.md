@@ -89,6 +89,13 @@ Traveler's Titles rewrite and stays unticked for that reason.
   `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`, attached to tag `v0.2.0`:
   https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
   (0.1.1 and 0.1.0 remain at their tags as earlier public packages.)
+- **Data and logs (reviewer follow-up from #3486):** the only world data written is
+  `<world>/horizon-mod-data/travelers_titles/visited.txt` (last-shown times for the cooldown /
+  once-per-save). By default (`log_titles = true`) the server writes one
+  `[travelers_titles] title player=… kind=… id=… key=… at=…` line per title actually sent to
+  the server log; set `log_titles = false` to turn it off. `log_probe` (biome/structure probes
+  and queue/combat debug lines) is off by default. The local fallback writes no world files
+  and keeps its cooldown in memory for the session.
 - **Format:** `native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/e59da9094f0c2fdda6c627fe9eff22dec6a906f0`,
   portable. API-only: no mixins or native modules.
 - **Built and checked with `cargo-horizon-mod` at Horizon `c666da0`** (Nightly 2026-12-20):

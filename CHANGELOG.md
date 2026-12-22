@@ -43,6 +43,9 @@ the server does not.
   prompt (engine behaviour for client-side code mods).
 - **Screenshot 06** (`06-local-fallback-zh_cn.png`): `黑森林 / 群系` drawn by the local
   fallback on a Horizon server without the mod.
+- **Registry entry/PR body disclose the default title log** (`log_titles = true` writes one
+  `[travelers_titles] title ...` line per title sent, alongside the `visited.txt` disclosure),
+  following the optional review note on the merged 0.1.1 PR #3486.
 - Version bump to 0.2.0; README, manifest description and registry kit updated. 0.1.1 remains
   at tag `v0.1.1`; `v0.1.0` at its tag.
 
@@ -54,9 +57,10 @@ the server does not.
   (145 × 182), `python3 tools/gen_names.py`, and `cargo horizon-mod check`/`build` at Horizon
   `c666da0` all pass; `cargo horizon-mod fits` reports `c666da0 made for`.
 - Package `travelers_titles-0.2.0.hmod`: **493,516 bytes**, SHA-256
-  `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122` (local build; the
-  release workflow rebuilds it from the tag and the registry entry/PR body carry the asset
-  SHA-256); 155 files; no Terralith code/data/assets/jar.
+  `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`; the GitHub Actions
+  Release workflow built it from tag `v0.2.0` and the release asset's SHA-256 digest matches
+  the local build; the registry entry/PR body carry the same value. 155 files; no Terralith
+  code/data/assets/jar.
 - **Official Horizon launcher 0.2.111, Nightly `c666da0`, isolated launcher/game homes:**
   - TT-only client `native-c666da0-c97bd3d2a775` (`left_out: []`) joined a Horizon dedicated
     server **without** TT (`native-c666da0-f5023a5dc3ba`, AppleSkin only): joined, and the

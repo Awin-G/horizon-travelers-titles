@@ -43,6 +43,11 @@ Policy notes for reviewers:
   project's own English name for the id (`src/own_names.rs`, generated from `en_us.json` by
   `tools/gen_names.py`) before falling back to a name derived from the id; only unknown ids get
   the derived fallback. Verified by unit tests and in-world.
+- **Data and logs disclosure (reviewer follow-up from #3486).** The entry and PR body state
+  that the only world data written is `horizon-mod-data/travelers_titles/visited.txt` and that
+  `log_titles = true` (the default) writes one `[travelers_titles] title ...` line per title
+  sent to the server log (`log_titles = false` disables it; `log_probe` is off by default);
+  the local fallback writes no world files and keeps its cooldown in memory.
 - **Best-effort multiplayer (`side = "client"`).** The mod is not compared in Horizon's
   join-time mod list, so it never blocks joining a server and a server with it admits clients
   without it. A server with the mod sends an optional presence payload and keeps doing the
