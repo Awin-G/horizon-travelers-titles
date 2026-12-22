@@ -1,5 +1,88 @@
 # Changelog
 
+## 0.2.0 — best-effort multiplayer: `side = "client"`, server presence handshake and local fallback
+
+Makes the mod a "best effort" client mod: it never blocks joining a server, shows structure
+titles when the server also has it, and still shows biome and dimension titles locally when
+the server does not.
+
+### Added and changed
+
+- **Manifest `side = "client"`.** Traveler's Titles is no longer part of Horizon's join-time
+  `horizon:mod_list`, so a client with it joins a server without it, and a server with it
+  admits clients without it. (0.1.x was `both` and kept the old all-or-nothing join check;
+  a server with 0.1.x still expects a matching client.)
+- **Optional presence handshake.** A server with the mod declares an optional play-phase
+  clientbound payload `travelers_titles:server_present` (version `1`) and sends it to each
+  player on `player_logged_in`. A client with the mod receives it and leaves title detection
+  (including structure queries) to the server; it resets the flag on every new connection.
+  The payload is optional, so a server with the mod still admits vanilla clients, clients
+  without the mod and older clients; a client with the mod still joins servers that do not
+  declare the channel (Horizon servers without the mod and vanilla servers).
+- **Local fallback for servers without the mod.** When no presence marker arrives, the client
+  draws biome and dimension titles itself from its own copy of the world:
+  `client_tick_pre` reads the local player's position and dimension and
+  `LevelRef::client_biome`, and `gui_layer_pre` draws the title at the vanilla title layer's
+  paint point (with the same `fit_title_scales` long-title fitting). It has a 40-tick grace
+  period for the handshake, uses the same dwell / combat / cooldown / queue-gap / fade rules,
+  and defers titles while a server title (for example `/title`) is showing. Combat in the
+  fallback is fed by `client_living_hurt` (the local player as victim or causing/direct
+  entity).
+- **Client fallback config.** `config/travelers_titles-client.toml` is registered as a
+  `Client` config and hot-reloads; it accepts `first_time_only`, `cooldown_ticks`,
+  `show_biomes`, `show_dimensions`, `show_vanilla_biomes`, `dwell_ticks`, `combat_ticks`,
+  `gap_ticks`, `fade_in`, `stay` and `fade_out`. Its cooldown/visited record is in memory for
+  the current game session only (the client does not write to a remote world).
+- **Server mode is unchanged** (`server_tick`, `biome_at`, `structures_at`, `visited.txt`,
+  `living_damage_post`) and now also sends the presence marker. `config_unloading` resets the
+  server config and state when a world's server config is dropped.
+- **Limits:** local fallback has no structure titles (clients never receive structure starts,
+  and `LevelRef::structures_at` is server-only), and its combat/cooldown state is session
+  local. Structure titles still need the mod on the server/integrated server. A world saved
+  with TT on a client where it is removed still triggers Horizon's world-open missing-mod
+  prompt (engine behaviour for client-side code mods).
+- **Screenshot 06** (`06-local-fallback-zh_cn.png`): `黑森林 / 群系` drawn by the local
+  fallback on a Horizon server without the mod.
+- Version bump to 0.2.0; README, manifest description and registry kit updated. 0.1.1 remains
+  at tag `v0.1.1`; `v0.1.0` at its tag.
+
+### Verification
+
+- `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (**11 passed**; two new tests cover local-fallback tick cooldown/first-time-only and the
+  local queue's dimension retention / combat cancellation), `python3 tools/verify_langs.py`
+  (145 × 182), `python3 tools/gen_names.py`, and `cargo horizon-mod check`/`build` at Horizon
+  `c666da0` all pass; `cargo horizon-mod fits` reports `c666da0 made for`.
+- Package `travelers_titles-0.2.0.hmod`: **493,516 bytes**, SHA-256
+  `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122` (local build; the
+  release workflow rebuilds it from the tag and the registry entry/PR body carry the asset
+  SHA-256); 155 files; no Terralith code/data/assets/jar.
+- **Official Horizon launcher 0.2.111, Nightly `c666da0`, isolated launcher/game homes:**
+  - TT-only client `native-c666da0-c97bd3d2a775` (`left_out: []`) joined a Horizon dedicated
+    server **without** TT (`native-c666da0-f5023a5dc3ba`, AppleSkin only): joined, and the
+    local fallback drew `黑森林 / 群系` after the handshake grace + test dwell; the server
+    log had no `travelers_titles` title lines. The same client joined a vanilla 26.3 server
+    and drew `黑森林 / 群系` locally.
+  - The same client joined a Horizon dedicated server **with** TT 0.2.0: the presence payload
+    was received, the server logged `title ... id=minecraft:dark_forest`, and the client
+    showed `黑森林 / 群系` from the server's title packet. Singleplayer world
+    `TT-hybrid-sp2` logged and showed `丛林 / 群系` through the integrated server.
+  - A client **without** TT (`native-c666da0-f5023a5dc3ba`, AppleSkin only) joined the TT
+    0.2.0 dedicated server with no disconnect or payload errors and received the server's
+    title.
+  - Local-fallback dimension title (`minecraft:overworld` → `主世界 / 维度`) was queued and
+    started on a Nether→Overworld teleport; local combat: after 1 damage the biome title was
+    queued at tick 181 instead of 21 (160 combat + 20 dwell ticks); switching the same client
+    from a TT server to a no-TT server reset the presence flag and the local fallback ran
+    again.
+  - Test config during these runs: `dwell_ticks = 20`, `cooldown_ticks = 0`,
+    `fade_in = 2`, `fade_out = 2`, `stay = 100`, server `log_probe = true`. Defaults are
+    unchanged.
+- **Follow-up:** a pure-client structure display needs Horizon to expose client-available
+  structure data. The design/upstream proposal work is tracked separately in
+  `docs/research/horizon-client-structure-api.md`; once accepted, TT can drop the server-only
+  requirement for structure titles.
+
 ## 0.1.1 — own Terralith translations for all 145 languages; own-name fallback; rights-holder notice
 
 Adds this project's own translations of the Terralith names to the public package and makes

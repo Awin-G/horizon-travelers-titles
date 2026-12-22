@@ -1,10 +1,10 @@
-**Project:** `travelers_titles` (new native mod) — **updated to 0.1.1**
+**Project:** `travelers_titles` (new native mod) — **updated to 0.2.0**
 
-**File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.1.1/travelers_titles-0.1.1.hmod
+**File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
 
-New project entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and five
+New project entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and six
 screenshots (`screenshots/travelers_titles/01-biome-title.png` …
-`05-terralith-title-zh_cn.png`).
+`06-local-fallback-zh_cn.png`).
 
 - [x] I made it, or I am allowed to publish it, under the licence the entry names.
 - [ ] If it ports or translates another mod, the original's licence allows it (or its authors agreed), and my page credits and links the original.
@@ -14,12 +14,18 @@ screenshots (`screenshots/travelers_titles/01-biome-title.png` …
 - [x] I ran `cargo horizon-mod check <file>` and it passed.
 
 > **What changed since the earlier 0.1.0 push:** 0.1.0 was the first public release (58 own
-> keys; Terralith names were not bundled). Per reviewer/user feedback, 0.1.1 makes the
-> package self-contained with our **own translations of the Terralith names in all 145
-> languages** (182 keys each), adds a fallback through our own English name before the
-> id-derived name, and adds the rights-holder/takedown notice. The old `v0.1.0` release and
-> its asset are unchanged; the entry now points at `v0.1.1`. No Terralith code, worldgen/
-> data-pack data, assets or language files are included in either release.
+> keys; Terralith names were not bundled). 0.1.1 made the package self-contained with our
+> **own translations of the Terralith names in all 145 languages** (182 keys each), added a
+> fallback through our own English name before the id-derived name, and added the
+> rights-holder/takedown notice. **0.2.0 makes the mod a "best effort" client mod:**
+> `side = "client"` (it is not compared in Horizon's join-time mod list and never blocks
+> joining a server); a server with the mod sends an optional presence payload and keeps
+> doing the detection (biomes, structures, dimensions); a server without it — another
+> Horizon server or a vanilla server — leaves the client to draw biome and dimension titles
+> locally from its own world. Structure titles still need the mod on the server, because
+> clients do not receive structure starts. The local fallback has no structure titles and
+> remembers its cooldown for the current session only. No Terralith code, worldgen/data-pack
+> data, assets or language files are included in any release.
 
 ### Why the second box is not checked: clean-room rewrite, not a port or translation
 
@@ -32,9 +38,11 @@ by YUNG and contributors is LGPL-3.0-only; it is credited and linked on the page
 and here as the inspiration and namesake. The name is kept as a tribute. This project is not
 affiliated with, sponsored or endorsed by YUNG or the Traveler's Titles authors.
 
-- New Rust code uses Horizon's `server_tick` / `living_damage_post` / `gui_layer_pre` hooks
-  and the vanilla title channel; the mod's feature set extends the idea with structure titles,
-  dwell/combat/cooldown timing and long-title fitting.
+- New Rust code uses Horizon's `server_tick` / `living_damage_post` / `player_logged_in` /
+  `client_tick_pre` / `gui_layer_pre` / `client_living_hurt` hooks, `LevelRef::client_biome`,
+  an optional payload and the vanilla title channel; the mod's feature set extends the idea
+  with structure titles, dwell/combat/cooldown timing, long-title fitting and the local
+  biome/dimension fallback.
 - The 145-language files are the mod's own original text for **182 keys**: the three subtitle
   labels, three dimensions, 52 vanilla structures (including the 26.3 structures Minecraft
   does not name itself), **95 Terralith biomes** and **29 Terralith structures**. They were
@@ -77,10 +85,10 @@ Traveler's Titles rewrite and stays unticked for that reason.
 
 ### Details
 
-- **Release asset:** `travelers_titles-0.1.1.hmod`, **485216 bytes**, SHA-256
-  `b2a78dc9ef9938d9eaff7f8b076f03444efe22eebae2793b7e6b06ba60e4706a`, attached to tag `v0.1.1`:
-  https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.1.1/travelers_titles-0.1.1.hmod
-  (0.1.0 remains at its tag as the earlier public package.)
+- **Release asset:** `travelers_titles-0.2.0.hmod`, **493516 bytes**, SHA-256
+  `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`, attached to tag `v0.2.0`:
+  https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
+  (0.1.1 and 0.1.0 remain at their tags as earlier public packages.)
 - **Format:** `native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/e59da9094f0c2fdda6c627fe9eff22dec6a906f0`,
   portable. API-only: no mixins or native modules.
 - **Built and checked with `cargo-horizon-mod` at Horizon `c666da0`** (Nightly 2026-12-20):
@@ -89,17 +97,35 @@ Traveler's Titles rewrite and stays unticked for that reason.
   workflow runs `verify_langs.py`, builds, checks the package and rejects any Terralith
   code/data/assets/jar in it.
 - **Local checks:** `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`,
-  `cargo test` (**9 tests**: keys/fallbacks, own-English-name-before-id fallback order,
+  `cargo test` (**11 tests**: keys/fallbacks, own-English-name-before-id fallback order,
   config defaults/parsing/clamping, cooldown history, dwell/combat eligibility,
-  long-title scaling, fade alpha), `python3 tools/verify_langs.py` (145 languages × 182 keys;
+  long-title scaling, fade alpha, local-fallback tick cooldown and queue/combat rules),
+  `python3 tools/verify_langs.py` (145 languages × 182 keys;
   no empty values/unexpected prefixes), `python3 tools/gen_names.py` (regenerates
   `src/own_names.rs` from `en_us.json`), project `cargo horizon-mod check`, package build
-  and `cargo horizon-mod check <hmod>`.
+  and `cargo horizon-mod check <hmod>`; `cargo horizon-mod fits` reports `c666da0 made for`.
 - **Fallback order:** selected language → our own English name for the biome/structure id
   (`src/own_names.rs`, generated from `en_us`; e.g. `terralith:alpha_islands_winter` →
   "Alpha Islands (Winter)", `terralith:rubble_desert` → "Desert Rubble") → title-cased id
   fallback (only for unknown ids). Unit test covers all three steps.
 - **Official Horizon launcher 0.2.111** (Nightly `c666da0`, isolated launcher/game homes):
+  - **0.2.0 best-effort tests** (TT-only client `native-c666da0-c97bd3d2a775`):
+    joined a Horizon dedicated server **without** TT (`native-c666da0-f5023a5dc3ba`,
+    AppleSkin only) and drew `黑森林 / 群系` through the local fallback (screenshot 06); the
+    server log had no `travelers_titles` title lines. The same client joined a vanilla 26.3
+    server and drew `黑森林 / 群系` locally.
+  - Joined a Horizon dedicated server **with** TT 0.2.0: the optional presence payload was
+    received, the server logged `title ... id=minecraft:dark_forest`, and the client showed
+    `黑森林 / 群系` from the server's title packet. A fresh singleplayer world
+    (`TT-hybrid-sp2`) logged and showed `丛林 / 群系`.
+  - A client **without** TT (`native-c666da0-f5023a5dc3ba`) joined the TT 0.2.0 dedicated
+    server with no disconnect or payload errors and received the server's title.
+  - Local fallback dimension title (`minecraft:overworld` → `主世界 / 维度`) started on a
+    Nether→Overworld teleport; after 1 damage the biome title was queued at tick 181 instead
+    of 21 (160 combat + 20 dwell ticks); switching the same client from a TT server to a
+    no-TT server reset the presence flag and the local fallback ran again. Test config:
+    `dwell_ticks = 20`, `cooldown_ticks = 0`, `fade_in = 2`, `fade_out = 2`, `stay = 100`.
+  - **0.1.1 evidence (unchanged translation/name data):**
   - `mods add-github https://github.com/Awin-G/horizon-travelers-titles --trust-native-code`
     installed release `v0.1.1` (SHA-256 matched);
   - `native-build --trust-native-code` produced `native-c666da0-c4086716ef4f` (API-only;
@@ -121,12 +147,17 @@ Traveler's Titles rewrite and stays unticked for that reason.
     title-detection/scheduling code is unchanged in 0.1.1.
 - **Source:** <https://github.com/Awin-G/horizon-travelers-titles> (MIT; `LICENSE`, `NOTICE`).
   Icon and screenshots are original/own captures; screenshot 05 is from a test world with
-  Terralith installed; 01–04 contain no Terralith/Tectonic content.
+  Terralith installed; 01–04 and 06 contain no Terralith/Tectonic content (06 is the local
+  fallback on a Horizon server without the mod).
 - **Known limitations (also in the entry and README):** vanilla title-channel appearance
-  only (no colour/size/position/sound/config screen; fixed white with shadow); remote servers
-  need the mod server-side; dedicated-server and multi-client different-language setups not
-  separately tested; structure detection only in loaded chunks and one title per overlapping
-  burst; combat only on resolved damage; Terralith names are our own AI-assisted translations
-  (not official; wording differs from official where noted, proper names may match); Terralith
-  must be installed in the world for its biomes/structures to exist; rights holders can ask
-  for removal/change via the issue tracker.
+  only (no colour/size/position/sound/config screen; fixed white with shadow); structure
+  titles need the mod on the server/integrated server (the local fallback has biome and
+  dimension titles only, an in-memory session cooldown and client-seen combat); a server on
+  0.1.x is `both` and keeps the old join check; multi-client different-language and
+  mixed-version setups not separately tested; structure detection only in loaded chunks and
+  one title per overlapping burst; combat only on resolved damage; a world saved with the mod
+  on a client without it triggers Horizon's world-open missing-mod prompt (engine behaviour
+  for client-side code mods, not a join check); Terralith names are our own AI-assisted
+  translations (not official; wording differs from official where noted, proper names may
+  match); Terralith must be installed in the world for its biomes/structures to exist; rights
+  holders can ask for removal/change via the issue tracker.

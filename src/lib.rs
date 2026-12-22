@@ -40,20 +40,30 @@
 //!   change.
 //!
 //! The server side runs on a dedicated server and on the integrated server of
-//! single player and LAN (a `both` mod is installed on the client
-//! installation, whose integrated server runs server hooks). On a remote
-//! server without this mod installed, only the client-side assets load; no
-//! titles are sent.
+//! single player and LAN. The manifest's `side` is `client`: the mod is not
+//! part of Horizon's join-time `horizon:mod_list`, so a client with it does not
+//! block joining a server without it, and a server with it admits clients
+//! without it. A server with this mod sends an optional presence payload to a
+//! joining client; when a client with this mod receives it, the server owns
+//! detection (including structures) and the client only resolves and draws the
+//! titles the server sends. When no marker arrives (a Horizon server without
+//! this mod, or a vanilla server), the client falls back to drawing biome and
+//! dimension titles itself from `LevelRef::client_biome`; the local config is
+//! `config/travelers_titles-client.toml`. Structure starts are not sent to
+//! clients, so structure titles need this mod on the server.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use mod_api::{
-    ClientHost, ClientTickPreEvent, Config, ConfigKind, ConfigLoadingEvent, ConfigPath,
-    ConfigReloadingEvent, ConsoleLevel, Flow, GuiLayerPreEvent, Hooks, HostSide, LevelRandomHost,
-    LivingDamagePostEvent, PlayerRef, RegisterConfigsEvent, ServerHost, ServerTickEvent,
-    ServerTickPhase, Text,
+    ClientHost, ClientLivingHurtEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
+    ClientTickPreEvent, Config, ConfigKind, ConfigLoadingEvent, ConfigPath, ConfigReloadingEvent,
+    ConfigUnloadingEvent, ConsoleLevel, Flow, GuiLayerPreEvent, Hooks, HostSide, IPayloadContext,
+    IPayloadHandler, LevelRandomHost, LivingDamagePostEvent, PayloadBytes, PayloadHandleError,
+    PayloadId, PlayerLoggedInEvent, PlayerRef, RegisterConfigsEvent, Registrar,
+    RegistrationContext, ServerHost, ServerTickEvent, ServerTickPhase, Text,
 };
 
 mod own_names;
@@ -62,6 +72,21 @@ const MOD_ID: &str = "travelers_titles";
 
 /// Per-save visited sets, under `<world>/horizon-mod-data/travelers_titles/`.
 const VISITED_FILE: &str = "visited.txt";
+
+/// The optional play-phase channel a server with this mod uses to tell a
+/// client with this mod that it is present. `side = "client"` mods are not
+/// in the engine's join-time `horizon:mod_list`; this payload is how the
+/// client tells "the server has Traveler's Titles, so it will send titles"
+/// from "the server does not, so draw biome/dimension titles locally".
+const SERVER_PRESENT_PAYLOAD: &str = "travelers_titles:server_present";
+/// Exact version of [`SERVER_PRESENT_PAYLOAD`]. Keep it stable: both peers
+/// must declare the same value when both have the mod.
+const SERVER_PRESENT_VERSION: &str = "1";
+
+/// Client ticks after login before the local fallback starts. A server with
+/// this mod sends the presence payload right after the player joins; waiting
+/// briefly means its server-side titles are never doubled by local ones.
+const LOCAL_GRACE_TICKS: u64 = 40;
 
 /// Most titles that can wait behind the one on screen. A burst of entries
 /// keeps the newest ones.
@@ -164,6 +189,61 @@ log_titles = true
 # changes, and log combat/enqueue/cancel events (for structure detection and
 # timing investigations).
 log_probe = false
+"##;
+
+/// Written to `config/travelers_titles-client.toml` when no file exists yet.
+/// These settings apply only while the local fallback is active: the server
+/// does not have Traveler's Titles, so the client draws biome and dimension
+/// titles from its own copy of the world. A server with the mod uses
+/// `travelers_titles-server.toml` (per world) instead.
+///
+/// The local fallback cannot show structures (structure starts are not sent to
+/// clients), and its visited/cooldown list is kept in memory for this game
+/// session only; combat defers titles from damage and attacks the client sees.
+const DEFAULT_CLIENT_CONFIG: &str = r##"# Traveler's Titles — client-side fallback settings.
+# Created at config/travelers_titles-client.toml. These settings apply only
+# when the server does NOT have Traveler's Titles: the mod then shows biome
+# and dimension titles on your screen from your own game's data. Structure
+# titles need the mod on the server and use travelers_titles-server.toml there.
+#
+# Local fallback limits: no structure titles; the visited/cooldown list is
+# kept for this game session only (not saved into the world); combat defers
+# titles only for damage and attacks this client sees.
+
+# Whether each biome or dimension is shown only once per game session.
+# Default false: every entry can be announced again, but the same one is not
+# repeated within cooldown_ticks (remembered for this session only).
+first_time_only = false
+
+# How many ticks after announcing a biome or dimension it must not be repeated
+# (default 12000 ticks = 10 minutes; 0 disables the cooldown). Ignored while
+# first_time_only = true. The server-side mode persists this per save.
+cooldown_ticks = 12000
+
+# Master switches for biome and dimension titles in local fallback mode.
+show_biomes = true
+show_dimensions = true
+
+# Whether vanilla (minecraft:) biomes also get titles.
+show_vanilla_biomes = true
+
+# Ticks to stay in a biome before announcing it (20 ticks = 1 second).
+# Default 100 = 5 seconds; leaving or switching restarts the timer.
+dwell_ticks = 100
+
+# Combat window: damage or attacks the client sees within this many ticks
+# defer biome titles; after combat, stay another dwell_ticks. Default 160 = 8
+# seconds; 0 disables the check. Dimension titles are not affected.
+combat_ticks = 160
+
+# Extra ticks between the end of one title and the next queued title.
+gap_ticks = 10
+
+# Fade-in, stay and fade-out durations in ticks; the defaults 10/70/20 are the
+# vanilla /title timings (0.5 s / 3.5 s / 1.0 s).
+fade_in = 10
+stay = 70
+fade_out = 20
 "##;
 
 #[derive(Clone, Debug)]
@@ -663,18 +743,85 @@ struct ClientTitleState {
     last_total: u32,
 }
 
+/// One title the local fallback is drawing on this client.
+#[derive(Clone, Debug)]
+struct LocalTitle {
+    title: QueuedTitle,
+    /// Client ticks since the title started.
+    age: u64,
+    /// Lifetime in ticks (`fade_in + stay + fade_out`).
+    total: u64,
+}
+
+/// Client-side detection and display state for the fallback used when the
+/// server does not have this mod: biome and dimension titles are worked out
+/// from the client's own copy of the world and drawn locally. Structure
+/// starts are only available on the server, so there are no structure titles
+/// in this mode; the visited/cooldown record is in memory for this connection.
+#[derive(Default)]
+struct LocalState {
+    /// Client ticks since the play login; the fallback starts after
+    /// [`LOCAL_GRACE_TICKS`] so a server with this mod can answer first.
+    ticks_since_login: u64,
+    /// Client ticks counted while in a world and not paused (the local clock
+    /// for dwell, combat, cooldown and title lifetime).
+    ticks: u64,
+    initialized: bool,
+    dimension: String,
+    biome: String,
+    biome_since: u64,
+    biome_announced: bool,
+    /// Local tick of the last damage or attack the client saw on the player.
+    last_combat: u64,
+    queue: VecDeque<QueuedTitle>,
+    active: Option<LocalTitle>,
+    next_allowed: u64,
+    /// Cooldown record by `"b|<dimension>|<biome>"` or `"d|<dimension>"`,
+    /// storing the local tick at which that title was started.
+    seen: HashMap<String, u64>,
+}
+
+impl LocalState {
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+}
+
+/// Receives the server's presence marker. The flag is shared with the client
+/// hooks, which then leave all title work to the server side.
+struct ServerPresentHandler(Arc<AtomicBool>);
+
+impl IPayloadHandler for ServerPresentHandler {
+    fn handle(
+        &self,
+        _payload: PayloadBytes,
+        _context: &mut dyn IPayloadContext,
+    ) -> Result<(), PayloadHandleError> {
+        self.0.store(true, Ordering::Release);
+        Ok(())
+    }
+}
+
 struct TravelersTitles {
     config: Mutex<ConfigValues>,
+    client_config: Mutex<ConfigValues>,
     state: Mutex<WorldState>,
     client_title: Mutex<ClientTitleState>,
+    local: Mutex<LocalState>,
+    /// Set by [`ServerPresentHandler`]: the server also runs this mod, so it
+    /// owns title detection (including structures) and the client only draws.
+    server_present: Arc<AtomicBool>,
 }
 
 impl Default for TravelersTitles {
     fn default() -> Self {
         Self {
             config: Mutex::new(ConfigValues::default()),
+            client_config: Mutex::new(ConfigValues::default()),
             state: Mutex::new(WorldState::default()),
             client_title: Mutex::new(ClientTitleState::default()),
+            local: Mutex::new(LocalState::default()),
+            server_present: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -864,6 +1011,63 @@ fn history_blocks(last_shown_ms: Option<&u64>, now_ms: u64, config: &ConfigValue
     now_ms.saturating_sub(last) < cooldown_ms(config)
 }
 
+/// [`history_blocks`] for the local fallback: its clock is client ticks and
+/// its record lives for the current game session only.
+fn local_history_blocks(
+    last_shown_tick: Option<u64>,
+    now_tick: u64,
+    config: &ConfigValues,
+) -> bool {
+    let Some(last) = last_shown_tick else {
+        return false;
+    };
+    if config.first_time_only {
+        return true;
+    }
+    if config.cooldown_ticks == 0 {
+        return false;
+    }
+    now_tick.saturating_sub(last) < config.cooldown_ticks
+}
+
+/// Queue a local-fallback title, keeping dimension titles and dropping the
+/// oldest terrain title when the queue is full (the server queue's policy).
+fn local_enqueue(state: &mut LocalState, title: QueuedTitle) {
+    if state.queue.len() >= QUEUE_LIMIT {
+        let drop_at = state
+            .queue
+            .iter()
+            .position(|queued| queued.kind == "biome" || queued.kind == "structure")
+            .unwrap_or(0);
+        if let Some(dropped) = state.queue.remove(drop_at)
+            && dropped.kind == "biome"
+            && dropped.id == state.biome
+        {
+            state.biome_announced = false;
+        }
+    }
+    state.queue.push_back(title);
+}
+
+/// Drop queued terrain titles on combat start in the local fallback; a biome
+/// title that never started does not consume the stay's chance.
+fn local_cancel_terrain(state: &mut LocalState) -> Vec<QueuedTitle> {
+    let mut removed = Vec::new();
+    let mut kept = VecDeque::new();
+    while let Some(title) = state.queue.pop_front() {
+        if title.kind == "biome" || title.kind == "structure" {
+            if title.kind == "biome" && title.id == state.biome {
+                state.biome_announced = false;
+            }
+            removed.push(title);
+        } else {
+            kept.push_back(title);
+        }
+    }
+    state.queue = kept;
+    removed
+}
+
 /// The structures at `pos`, sorted and unique. `None` when the level cannot
 /// answer right now (unloaded chunk or a generator without starts), so the
 /// caller keeps its previous view instead of treating it as leaving.
@@ -955,16 +1159,311 @@ fn title_fade_alpha(elapsed: f32, fade_in: f32, fade_out: f32, total: f32) -> u3
     alpha.clamp(0.0, 255.0) as u32
 }
 
+impl TravelersTitles {
+    fn reset_local(&self) {
+        lock(&self.local).reset();
+    }
+
+    /// Local fallback: biome and dimension titles from the client's own copy
+    /// of the world, used while the server has not said it runs this mod.
+    /// Structure starts are not sent to clients, so there are no structure
+    /// titles here; a server with this mod sends them.
+    fn client_tick_local(&self, host: &mut dyn ClientHost) {
+        if self.server_present.load(Ordering::Acquire) {
+            self.reset_local();
+            return;
+        }
+        if host.is_paused() {
+            return;
+        }
+        let server_title_showing = host
+            .client_session()
+            .client_titles()
+            .is_some_and(|titles| titles.title.is_some());
+        let config = lock(&self.client_config).clone();
+        let mut local = lock(&self.local);
+        local.ticks_since_login = local.ticks_since_login.saturating_add(1);
+        if local.ticks_since_login < LOCAL_GRACE_TICKS {
+            return;
+        }
+        local.ticks = local.ticks.saturating_add(1);
+        let now = local.ticks;
+
+        // Age the title on screen. A server title (for example from /title)
+        // holds ours until it clears instead of being covered by it.
+        if !server_title_showing {
+            let finished = local
+                .active
+                .as_ref()
+                .is_some_and(|active| active.age + 1 >= active.total);
+            if finished {
+                local.active = None;
+            } else if let Some(active) = local.active.as_mut() {
+                active.age += 1;
+            }
+        }
+
+        let Some(player) = host.local_player() else {
+            return;
+        };
+        let Some(position) = player.entity().position(host) else {
+            return;
+        };
+        if !position.iter().all(|value| value.is_finite()) {
+            return;
+        }
+        let Some(dimension) = player.dimension(host).map(|id| id.to_string()) else {
+            return;
+        };
+        if dimension.is_empty() {
+            return;
+        }
+        let block = [
+            position[0].floor() as i32,
+            position[1].floor() as i32,
+            position[2].floor() as i32,
+        ];
+        let Some(level) = host.level(&dimension) else {
+            return;
+        };
+        let Some(biome) = level.client_biome(host, block) else {
+            return;
+        };
+
+        if !local.initialized {
+            local.initialized = true;
+            local.dimension = dimension;
+            local.biome = biome;
+            local.biome_since = now;
+            local.biome_announced = false;
+        } else if local.dimension != dimension {
+            local.dimension = dimension;
+            local.biome = biome;
+            local.biome_since = now;
+            local.biome_announced = false;
+            // A biome title queued for the old dimension is no longer valid.
+            local.queue.retain(|queued| queued.kind != "biome");
+            if config.show_dimensions {
+                let key = format!("d|{}", local.dimension);
+                let seen = local.seen.get(&key).copied();
+                if !local_history_blocks(seen, now, &config) {
+                    let title = QueuedTitle::dimension(&local.dimension);
+                    local_enqueue(&mut local, title);
+                }
+            }
+        } else if local.biome != biome {
+            local.biome = biome;
+            local.biome_since = now;
+            local.biome_announced = false;
+            // Leaving a biome drops a still-queued title for the old one; its
+            // chance is not consumed, and the new stay needs its own dwell.
+            let current = local.biome.clone();
+            local
+                .queue
+                .retain(|queued| queued.kind != "biome" || queued.id == current);
+        }
+
+        let last_combat = local.last_combat;
+        if in_combat(now, last_combat, &config) {
+            local_cancel_terrain(&mut local);
+        }
+
+        // Biome title after dwell and outside combat.
+        if !local.biome_announced
+            && !local.biome.is_empty()
+            && now >= eligible_at(local.biome_since, last_combat, &config)
+        {
+            local.biome_announced = true;
+            let wanted =
+                config.show_biomes && (!is_vanilla(&local.biome) || config.show_vanilla_biomes);
+            if wanted {
+                let key = format!("b|{}|{}", local.dimension, local.biome);
+                let seen = local.seen.get(&key).copied();
+                if !local_history_blocks(seen, now, &config) {
+                    let title = QueuedTitle::biome(&local.biome);
+                    local_enqueue(&mut local, title);
+                }
+            }
+        }
+
+        if server_title_showing || local.active.is_some() || now < local.next_allowed {
+            return;
+        }
+        let Some(title) = local.queue.pop_front() else {
+            return;
+        };
+        let total = (config.fade_in.max(0) as u64
+            + config.stay.max(0) as u64
+            + config.fade_out.max(0) as u64)
+            .max(1);
+        local.next_allowed = now.saturating_add(title_span(&config));
+        let seen_key = match title.kind {
+            "biome" => Some(format!("b|{}|{}", local.dimension, title.id)),
+            "dimension" => Some(format!("d|{}", title.id)),
+            _ => None,
+        };
+        if let Some(key) = seen_key {
+            local.seen.insert(key, now);
+        }
+        local.active = Some(LocalTitle {
+            title,
+            age: 0,
+            total,
+        });
+    }
+
+    /// Draw the local fallback's title at the vanilla title layer's paint
+    /// point. There is no server title in this mode, so both lines are drawn
+    /// here at vanilla scales, or at the fitted scales when they would run
+    /// past the screen edge.
+    fn draw_local_title(&self, host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
+        if self.server_present.load(Ordering::Acquire) {
+            return Flow::Continue;
+        }
+        let Some(active) = lock(&self.local).active.clone() else {
+            return Flow::Continue;
+        };
+        let main = Text::translate_with_fallback(
+            active.title.key.clone(),
+            active.title.fallback.clone(),
+            Vec::new(),
+        );
+        let Ok(title_text) = host.text_string(&main) else {
+            return Flow::Continue;
+        };
+        let Ok(title_width) = host.text_width(&main) else {
+            return Flow::Continue;
+        };
+        let sub = Text::translate_with_fallback(
+            active.title.subtitle_key,
+            active.title.subtitle_fallback,
+            Vec::new(),
+        );
+        let subtitle = match (host.text_string(&sub), host.text_width(&sub)) {
+            (Ok(text), Ok(width)) => Some((text, width as f32)),
+            _ => None,
+        };
+        let [screen_width, screen_height] = event.draw.size();
+        let title_width = title_width as f32;
+        let subtitle_width = subtitle.as_ref().map_or(0.0, |(_, width)| *width);
+        let scales =
+            fit_title_scales(screen_width, title_width, subtitle_width).unwrap_or(FittedScales {
+                title: TITLE_SCALE,
+                subtitle: SUBTITLE_SCALE,
+            });
+        let (fade_in, fade_out) = {
+            let config = lock(&self.client_config);
+            (config.fade_in.max(0) as f32, config.fade_out.max(0) as f32)
+        };
+        let elapsed = active.age as f32 + 0.5;
+        let alpha = title_fade_alpha(elapsed, fade_in, fade_out, active.total as f32);
+        if alpha > 0 {
+            let center_x = (screen_width / 2.0).floor();
+            let center_y = (screen_height / 2.0).floor();
+            let color = (alpha << 24) | 0x00FF_FFFF;
+            let x = center_x - title_width * scales.title / 2.0;
+            let y = center_y - 10.0 * scales.title;
+            event
+                .draw
+                .text_scaled(&title_text, [x, y], color, true, scales.title);
+            if let Some((subtitle_text, subtitle_width)) = subtitle.as_ref() {
+                let x = center_x - *subtitle_width * scales.subtitle / 2.0;
+                let y = center_y + 5.0 * scales.subtitle;
+                event
+                    .draw
+                    .text_scaled(subtitle_text, [x, y], color, true, scales.subtitle);
+            }
+        }
+        Flow::Cancel
+    }
+}
+
 #[mod_api::horizon_mod]
 impl Hooks for TravelersTitles {
+    /// Declare the optional play-phase presence marker. It is optional so a
+    /// client with this mod still joins a server without it, and a server with
+    /// this mod still admits clients without it (including vanilla clients).
+    fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
+        let mut payloads = r.payload_handlers();
+        let mut optional = payloads.registrar(SERVER_PRESENT_VERSION).optional();
+        optional.play_to_client(
+            PayloadId(SERVER_PRESENT_PAYLOAD.to_owned()),
+            Some(Arc::new(ServerPresentHandler(Arc::clone(
+                &self.server_present,
+            )))),
+        );
+    }
+
     fn register_configs(&self, _: HostSide<'_>, event: &mut RegisterConfigsEvent<'_>) {
         event
             .configs
             .push(Config::new(MOD_ID, ConfigKind::Server, DEFAULT_CONFIG));
+        event.configs.push(Config::new(
+            MOD_ID,
+            ConfigKind::Client,
+            DEFAULT_CLIENT_CONFIG,
+        ));
+    }
+
+    /// A server with this mod tells a joining player's client that it is
+    /// present: the client then leaves title detection and the structure
+    /// queries to the server and only draws what it sends. A client without
+    /// this mod (or an older one) does not declare the optional channel, so
+    /// the send is refused harmlessly and the server's vanilla title packets
+    /// still show the titles with their English fallback.
+    fn player_logged_in(&self, host: &mut dyn ServerHost, event: &mut PlayerLoggedInEvent<'_>) {
+        let Some(player) = host.player(event.player) else {
+            return;
+        };
+        let id = PayloadId(SERVER_PRESENT_PAYLOAD.to_owned());
+        let _ = player.send_payload(host, &id, PayloadBytes(Vec::new()));
+    }
+
+    /// Each new play connection starts with "server mode unknown": a server
+    /// with the mod answers with the presence marker, and the local fallback
+    /// starts only if none arrives.
+    fn client_player_logging_in(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingInEvent) {
+        self.server_present.store(false, Ordering::Release);
+        self.reset_local();
+    }
+
+    fn client_player_logging_out(
+        &self,
+        _: &mut dyn ClientHost,
+        _: &mut ClientPlayerLoggingOutEvent,
+    ) {
+        self.server_present.store(false, Ordering::Release);
+        self.reset_local();
+    }
+
+    /// Local-fallback combat: the client gets the server's damage notice for
+    /// every living entity it sees, so the local player as victim (any
+    /// damage) or as causing/direct entity (melee, their arrow, ...) counts
+    /// as a hit. This only feeds the local fallback; server mode uses
+    /// `living_damage_post` on the server.
+    fn client_living_hurt(&self, host: &mut dyn ClientHost, event: &mut ClientLivingHurtEvent) {
+        if self.server_present.load(Ordering::Acquire) {
+            return;
+        }
+        let Some(player) = host.local_player() else {
+            return;
+        };
+        let local_entity = player.entity();
+        let involved = event.entity == local_entity
+            || event.causing_entity == Some(local_entity)
+            || event.direct_entity == Some(local_entity);
+        if !involved {
+            return;
+        }
+        let mut local = lock(&self.local);
+        // Tick 0 is "no hit" in `in_combat`; a hit before the first counted
+        // tick still counts from the first tick after the grace period.
+        local.last_combat = local.ticks.max(1);
     }
 
     /// Track the visible title on the client so a title that has to be redrawn
-    /// smaller still fades in and out like vanilla's own layer.
+    /// smaller still fades in and out like vanilla's own layer; then run the
+    /// local fallback when the server has not said it runs this mod.
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         // No world on the title screen: nothing is being shown there.
         if host.clock().is_none() {
@@ -974,38 +1473,41 @@ impl Hooks for TravelersTitles {
             }
             tracked.current = None;
             tracked.age = 0;
+            drop(tracked);
+            self.reset_local();
             return;
         }
         let paused = host.is_paused();
-        let Some(titles) = host.client_session().client_titles() else {
+        if let Some(titles) = host.client_session().client_titles() {
+            let current = titles.title.as_ref().and_then(|title| {
+                let title = host.text_string(title).ok()?;
+                let subtitle = titles
+                    .subtitle
+                    .as_ref()
+                    .map(|subtitle| host.text_string(subtitle).unwrap_or_default());
+                Some((title, subtitle))
+            });
+            let mut tracked = lock(&self.client_title);
+            if tracked.current == current {
+                if current.is_some() && !paused {
+                    tracked.age = tracked.age.saturating_add(1);
+                }
+            } else {
+                if tracked.current.is_some() {
+                    tracked.last_total = tracked.age.saturating_add(1);
+                }
+                tracked.current = current;
+                tracked.age = 0;
+            }
+        } else {
             let mut tracked = lock(&self.client_title);
             if tracked.current.is_some() {
                 tracked.last_total = tracked.age.saturating_add(1);
             }
             tracked.current = None;
             tracked.age = 0;
-            return;
-        };
-        let current = titles.title.as_ref().and_then(|title| {
-            let title = host.text_string(title).ok()?;
-            let subtitle = titles
-                .subtitle
-                .as_ref()
-                .map(|subtitle| host.text_string(subtitle).unwrap_or_default());
-            Some((title, subtitle))
-        });
-        let mut tracked = lock(&self.client_title);
-        if tracked.current == current {
-            if current.is_some() && !paused {
-                tracked.age = tracked.age.saturating_add(1);
-            }
-        } else {
-            if tracked.current.is_some() {
-                tracked.last_total = tracked.age.saturating_add(1);
-            }
-            tracked.current = current;
-            tracked.age = 0;
         }
+        self.client_tick_local(host);
     }
 
     /// Replace the vanilla title layer only when the title or subtitle would
@@ -1017,10 +1519,10 @@ impl Hooks for TravelersTitles {
             return Flow::Continue;
         }
         let Some(titles) = host.client_session().client_titles() else {
-            return Flow::Continue;
+            return self.draw_local_title(host, event);
         };
         let Some(title) = titles.title.as_ref() else {
-            return Flow::Continue;
+            return self.draw_local_title(host, event);
         };
         let Ok(title_text) = host.text_string(title) else {
             return Flow::Continue;
@@ -1089,18 +1591,43 @@ impl Hooks for TravelersTitles {
     /// opened, so drop the previous world's player and visited state; the next
     /// tick reads this world's `visited.txt`.
     fn config_loading(&self, _: HostSide<'_>, event: &mut ConfigLoadingEvent<'_>) {
-        if event.config.mod_id != MOD_ID || event.config.kind != ConfigKind::Server {
+        if event.config.mod_id != MOD_ID {
             return;
         }
-        *lock(&self.config) = parse_config(&event.config.text);
-        *lock(&self.state) = WorldState::default();
+        match event.config.kind {
+            ConfigKind::Server => {
+                *lock(&self.config) = parse_config(&event.config.text);
+                *lock(&self.state) = WorldState::default();
+            }
+            ConfigKind::Client => {
+                *lock(&self.client_config) = parse_config(&event.config.text);
+            }
+            _ => {}
+        }
     }
 
     fn config_reloading(&self, _: HostSide<'_>, event: &mut ConfigReloadingEvent<'_>) {
-        if event.config.mod_id != MOD_ID || event.config.kind != ConfigKind::Server {
+        if event.config.mod_id != MOD_ID {
             return;
         }
-        *lock(&self.config) = parse_config(&event.config.text);
+        match event.config.kind {
+            ConfigKind::Server => {
+                *lock(&self.config) = parse_config(&event.config.text);
+            }
+            ConfigKind::Client => {
+                *lock(&self.client_config) = parse_config(&event.config.text);
+            }
+            _ => {}
+        }
+    }
+
+    /// A world's server config is dropped as its server stops: go back to the
+    /// defaults so the next world or server starts without the old values.
+    fn config_unloading(&self, _: &mut dyn ServerHost, event: &mut ConfigUnloadingEvent<'_>) {
+        if event.config.mod_id == MOD_ID && event.config.kind == ConfigKind::Server {
+            *lock(&self.config) = ConfigValues::default();
+            *lock(&self.state) = WorldState::default();
+        }
     }
 
     /// Record every hit on a living entity: victim and causing/direct entity
@@ -1696,5 +2223,52 @@ mod tests {
         assert_eq!(title_fade_alpha(120.0, 10.0, 20.0, 100.0), 255);
         // Zero fade times keep the title fully opaque.
         assert_eq!(title_fade_alpha(0.0, 0.0, 0.0, 100.0), 255);
+    }
+
+    #[test]
+    fn local_cooldown_uses_ticks_and_first_time_only() {
+        let config = ConfigValues::default(); // 12000 ticks
+        assert!(!local_history_blocks(None, 100, &config));
+        assert!(local_history_blocks(Some(100), 100, &config));
+        assert!(local_history_blocks(Some(100), 100 + 11_999, &config));
+        assert!(!local_history_blocks(Some(100), 100 + 12_000, &config));
+
+        let mut once = config.clone();
+        once.first_time_only = true;
+        assert!(local_history_blocks(Some(1), 9_999_999, &once));
+
+        let mut off = config;
+        off.cooldown_ticks = 0;
+        assert!(!local_history_blocks(Some(100), 100, &off));
+    }
+
+    #[test]
+    fn local_queue_keeps_dimensions_and_combat_cancels_only_terrain() {
+        let mut state = LocalState {
+            biome: "minecraft:plains".to_owned(),
+            biome_announced: true,
+            ..LocalState::default()
+        };
+        for i in 0..QUEUE_LIMIT {
+            local_enqueue(
+                &mut state,
+                QueuedTitle::biome(&format!("minecraft:test_{i}")),
+            );
+        }
+        local_enqueue(&mut state, QueuedTitle::dimension("minecraft:the_nether"));
+        assert_eq!(state.queue.len(), QUEUE_LIMIT);
+        assert_eq!(
+            state.queue.back().map(|title| title.kind),
+            Some("dimension")
+        );
+
+        // A queued biome title for the current biome that is cancelled by
+        // combat does not consume the stay's chance; a dimension title stays.
+        state.biome_announced = true;
+        local_enqueue(&mut state, QueuedTitle::biome("minecraft:plains"));
+        let removed = local_cancel_terrain(&mut state);
+        assert!(removed.iter().all(|title| title.kind == "biome"));
+        assert!(!state.biome_announced);
+        assert!(state.queue.iter().all(|title| title.kind == "dimension"));
     }
 }

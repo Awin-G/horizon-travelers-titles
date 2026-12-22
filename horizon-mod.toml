@@ -1,14 +1,14 @@
 id = "travelers_titles"
 name = "Traveler's Titles"
-version = "0.1.1"
-description = "Unofficial clean-room rewrite of the Traveler's Titles idea for Horizon 26.3: localized biome, structure and dimension title cards when you enter somewhere new. Five-second dwell, combat deferral, 10-minute repeat cooldown, long-title scaling, per-save config, and the mod's own translations for 145 languages: Terralith biomes/structures (referenced by id), 52 vanilla structures, dimensions and labels. When a language has no entry, the mod falls back to its own English name before an id-derived name. No Terralith code, worldgen data, assets or language files are included."
+version = "0.2.0"
+description = "Unofficial clean-room rewrite of the Traveler's Titles idea for Horizon 26.3: localized biome, structure and dimension title cards when you enter somewhere new. Side = client, best-effort multiplayer: on a server that also has the mod it shows structure, biome and dimension titles (the server does the structure queries); on a server without it (or a vanilla server) it still shows biome and dimension titles from the client's own world, and does not block joining. Five-second dwell, combat deferral, 10-minute repeat cooldown, long-title scaling, per-save server config / client fallback config, and the mod's own translations for 145 languages: Terralith biomes/structures (referenced by id), 52 vanilla structures, dimensions and labels. When a language has no entry, the mod falls back to its own English name before an id-derived name. No Terralith code, worldgen data, assets or language files are included."
 authors = ["Awin-G"]
 license = "MIT"
 license_url = "https://github.com/Awin-G/horizon-travelers-titles/blob/main/LICENSE"
 homepage = "https://github.com/Awin-G/horizon-travelers-titles"
 credits = "Inspired by Traveler's Titles by YUNG and contributors (LGPL-3.0-only). Independent clean-room rewrite; not a port or translation; no upstream code, assets or language text. Terralith is created by Stardust Labs; this project is unofficial and not affiliated or endorsed. It references Terralith biome/structure ids and names only to identify them; its translations are original (AI-assisted, not official), and no Terralith code, worldgen data, assets or language files are included. Rights holders: contact us and we will remove or revise content promptly."
 api = "0.2"
-side = "both"
+side = "client"
 capabilities = ["registries"]
 
 [native]

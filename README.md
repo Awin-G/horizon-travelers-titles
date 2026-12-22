@@ -15,6 +15,13 @@ Horizon 26.3.
   dimension shows a big title and a subtitle: the localized name, then `Biome`, `Structure` or
   `Dimension`. Titles use Horizon's vanilla title channel, so they fade in, stay and fade out
   like `/title` and appear to every player on their own screen.
+- **Best-effort multiplayer (`side = "client"`).** The mod is not compared in Horizon's
+  join-time mod list, so it never blocks joining a server and a server with it admits clients
+  without it. If the server also has the mod (singleplayer's integrated server always does),
+  the server detects biomes, structures and dimensions and sends the titles. If the server
+  does **not** have it — another Horizon server or a vanilla server — the client falls back to
+  drawing biome and dimension titles locally; structure starts are not sent to clients, so
+  structure titles need the mod on the server.
 - **Five-second dwell.** Biomes and structures must be stayed in for 5 seconds before the
   title appears, so merely cutting across a border does not cover the screen. Leaving or
   switching restarts the timer. Dimension titles appear immediately on a dimension change.
@@ -26,6 +33,8 @@ Horizon 26.3.
   last-shown times are stored in the world's `horizon-mod-data/travelers_titles/visited.txt`
   and survive closing and reopening the world. `first_time_only = true` restores the older
   "once per save" behaviour; `cooldown_ticks = 0` disables the cooldown.
+  In the local client fallback there is no world `visited.txt` to write, so the cooldown is
+  remembered for the current game session only.
 - **Long names fit the screen.** When a title or subtitle would run past the screen edge in
   the current language and font, the client scales that title down and keeps it centred,
   preserving the 2:1 title/subtitle hierarchy. Titles that already fit are drawn entirely by
@@ -50,25 +59,43 @@ Horizon 26.3.
   derived fallback, so a missing translation never shows a raw key.
 - **Per-save config, hot-reloaded.** `config/travelers_titles-server.toml`, or a copy in the
   world's `serverconfig/`, changes dwell, combat, cooldown, queues, fades and toggles without a
-  restart. No commands and no settings screen.
+  restart. The local fallback reads `config/travelers_titles-client.toml` instead. No commands
+  and no settings screen.
 
 ## Compatibility and requirements
 
 | | |
 |---|---|
 | Horizon | 26.3, native API 0.2; pinned to `c666da0ce8ba97d5542e9d321d40f9df10455e29` |
-| Side | `both` — install it on the client (singleplayer / LAN host) or on the server |
+| Side | `client` — install it on the client; adding it to a server enables structure titles (server-side detection). It never blocks joining, and a server with it admits clients without it |
 | Mixin / module | none; API-only native mod (`capabilities = ["registries"]`) |
 | Terralith | optional, not included; a Terralith mod is needed for its biomes/structures to exist in a world. Titles use this mod's own name table, not Terralith's language files |
 | Minecraft / Mojang data | none included; no game-data tables; no copied language files |
 
-**Multiplayer:** the title detection runs on the server side (`server_tick`), because structure
-starts are only available there. For a remote server, install the mod on the server too; a
-client-only install does not error, it simply receives no titles (vanilla biome names and the
-scaling layer still work). In singleplayer and on a LAN host the integrated server runs the
-same hooks, so one install is enough. The title text is sent as a translatable component, so
-each player's own client resolves it in that player's selected language; a multi-client
-different-language test has not been run.
+**Multiplayer (best effort):**
+
+- **On a server with the mod** — a dedicated server, a LAN host, or singleplayer's integrated
+  server — the server runs the detection in `server_tick` (the only place structure starts
+  exist) and sends titles over the vanilla title channel. A client with the mod receives an
+  optional presence payload and only translates, scales and draws what the server sends. The
+  title text is a translatable component, so each player's client resolves it in that
+  player's own selected language. A client without the mod still joins and sees the vanilla
+  title packet (vanilla biome names resolve from the game's own language files).
+- **On a server without the mod** — another Horizon server that does not have it, or a
+  vanilla server — the client notices that no presence payload arrived and draws biome and
+  dimension titles itself from the client's own world (`LevelRef::client_biome`). It reads
+  `config/travelers_titles-client.toml`. The fallback has no structure titles (clients never
+  receive structure starts), remembers its cooldown for the current game session only, and
+  treats damage/attacks the client sees as combat.
+- **Joining is never gated by this mod.** Because the manifest is `side = "client"`, it is not
+  in Horizon's join-time `horizon:mod_list`, so a client with it joins a server without it
+  and a server with it admits clients without it. Other mods are unaffected: worldgen mods
+  such as Terralith or Tectonic Reworked are still `both` and still require the server to have
+  them when they change the world.
+- **Version note:** a server still on 0.1.x declared the mod `both`, so it keeps the old
+  all-or-nothing join check (a 0.1.x server with the mod expects a matching client). Update
+  both sides to 0.2.0 for the best-effort behaviour. A multi-client different-language test
+  has not been run.
 
 ## Install
 
@@ -82,7 +109,7 @@ different-language test has not been run.
 3. Start a world. The first title appears after staying 5 seconds in a biome or structure, or
    immediately after changing dimension.
 
-The release asset `travelers_titles-0.1.0.hmod` can also be downloaded from the release page
+The release asset `travelers_titles-0.2.0.hmod` can also be downloaded from the release page
 and installed with `native-build`.
 
 **Build from source** (needs the official `cargo-horizon-mod` for the pinned commit):
@@ -93,7 +120,7 @@ cargo horizon-mod check target/horizon-mod/travelers_titles.hmod
 ```
 
 The SDK is fetched into `.horizon/sdk` automatically. The repository also has an
-official-style CI workflow (fmt, clippy, 8 unit tests, language check, project check, package
+official-style CI workflow (fmt, clippy, 11 unit tests, language check, project check, package
 build/check).
 
 ## Configuration
@@ -129,6 +156,21 @@ show_vanilla_structures = false
 dwell_ticks = 100
 combat_ticks = 160
 ```
+
+### Client fallback config
+
+When the server does not have the mod, the client uses `config/travelers_titles-client.toml`
+(created with defaults on first load; changes are reloaded within about a second). It accepts
+the same `key = value` syntax and these keys from the table above: `first_time_only`,
+`cooldown_ticks`, `show_biomes`, `show_dimensions`, `show_vanilla_biomes`, `dwell_ticks`,
+`combat_ticks`, `gap_ticks`, `fade_in`, `stay` and `fade_out`.
+
+- The fallback cannot detect structures, so `show_structures` / `show_vanilla_structures` do
+  nothing there; `log_titles` / `log_probe` are server-mode only.
+- `first_time_only` and `cooldown_ticks` apply to the current game session only: the client
+  does not write to the server's world, so this list is not saved across sessions.
+- Combat counts damage and attacks the client sees on the local player; in server mode the
+  server's `living_damage_post` is used instead.
 
 `min_ticks` was removed and is ignored; use `dwell_ticks`. Old `visited.txt` records without a
 timestamp are treated as expired, so they do not block the first announcement under the new
@@ -206,9 +248,17 @@ needed. See `NOTICE` for the full statement.
   entry burst (modded before vanilla, then alphabetical). Terralith's own data pack has some
   structures the generator reports as unread, so those may never generate; if one is present
   it still gets a title.
-- **Server side.** Titles need the mod on the server/integrated server. Dedicated-server and
-  multi-client different-language setups were not separately tested; the code path is the
-  same server API as the tested singleplayer world.
+- **Best-effort multiplayer boundaries.** Structure titles need the mod on the server or
+  integrated server, because structure starts are never sent to clients. Without it the
+  client fallback shows biome and dimension titles only; its cooldown record lives in memory
+  for the current game session, and its combat check only sees damage/attacks the client
+  receives. A server still on 0.1.x declared the mod `both` and keeps the old join check.
+  Multi-client different-language and mixed-version setups were not separately tested.
+- **World-open missing-mod prompt (Horizon behaviour).** Horizon records every loaded code mod
+  in a world's saved mod list; opening a world saved with Traveler's Titles on a client that
+  no longer has it can show the missing-mods prompt even though the world loses no content.
+  Install the mod or choose "Open Without a Backup"; this is engine behaviour for client-side
+  code mods, not a server join check.
 - **Combat boundaries.** Only actual damage (after damage resolution) counts. A swing that
   deals no damage does not defer titles. Damage dealt by a tamed wolf or iron golem does not
   count as the player's; damage taken from any source does. The combat timer is in memory and
@@ -234,17 +284,21 @@ needed. See `NOTICE` for the full statement.
 | **Dimension title** (English) | **Structure title in Chinese** (own keys, 145 languages) |
 | ![Terralith biome title in Chinese](screenshots/05-terralith-title-zh_cn.png) | |
 | **Terralith `forested_highlands` → 森林高地 / 群系** — this mod's own `zh_cn` translation, with Terralith installed (Terralith's official `zh_cn` says 林荫高地) | |
+| ![Local fallback biome title in Chinese](screenshots/06-local-fallback-zh_cn.png) | |
+| **Local fallback on a Horizon server without the mod** — 黑森林 / 群系 drawn by the client from its own world (no structure titles in this mode) | |
 
-Captured in local test worlds on the official Horizon launcher. Screenshots 01–04 are from a
-vanilla-only test world; screenshot 05 is from a test world with a locally installed Terralith
-mod (not included in this repository).
+Captured in test worlds on the official Horizon launcher. Screenshots 01–04 are from a
+vanilla-only test world; screenshot 06 is from a Horizon server without Traveler's Titles
+(local fallback); screenshot 05 is from a test world with a locally installed Terralith mod
+(not included in this repository).
 
 ## Verification
 
 - **Static checks (local + CI):** `cargo fmt -- --check`, `cargo clippy --all-targets -- -D
-  warnings`, `cargo test` (**9 tests**: id keys and fallbacks, own-name-before-id fallback
+  warnings`, `cargo test` (**11 tests**: id keys and fallbacks, own-name-before-id fallback
   order, config defaults/parsing/clamping, cooldown history, dwell/combat eligibility,
-  long-title scaling and fade alpha), `python3 tools/verify_langs.py` (145 languages × 182
+  long-title scaling and fade alpha, local-fallback cooldown and queue/combat rules),
+  `python3 tools/verify_langs.py` (145 languages × 182
   keys: 95 Terralith biomes + 29 Terralith structures + 52 vanilla structures + 6
   labels/dimensions; no empty values or unexpected prefixes), `python3 tools/gen_names.py`
   (regenerates `src/own_names.rs` from `en_us.json`) and `cargo horizon-mod build` /
@@ -253,13 +307,36 @@ mod (not included in this repository).
   package. (Locally the wasm32 target is installed for Rust 1.99.1, so `cargo horizon-mod
   check` was run with `RUSTUP_TOOLCHAIN=1.99.1-x86_64-unknown-linux-gnu`; CI installs the
   target for its toolchain.)
-- **Package:** `travelers_titles-0.1.1.hmod` contains the 145 language files (182 keys
+- **Package:** `travelers_titles-0.2.0.hmod` contains the 145 language files (182 keys
   each), `src/`, `Cargo.*`, `horizon-mod.toml`, `LICENSE`, `NOTICE`, `README.md`, `icon.png`
   and `uses.json`, and no Terralith code, worldgen data, assets, language files or jar. The
   release page and registry entry carry the final size and SHA-256; the release workflow
   builds the asset from the tag and rejects Terralith code/data/assets/jar in the package.
+- **0.2.0 best-effort multiplayer (official launcher 0.2.111, Nightly `c666da0`, isolated
+  launcher/game homes):**
+  - A TT-only 0.2.0 client (`native-c666da0-c97bd3d2a775`, `left_out: []`) joined a Horizon
+    dedicated server **without** TT (`native-c666da0-f5023a5dc3ba`, AppleSkin only) and drew
+    `黑森林 / 群系` locally after the handshake grace + test dwell (screenshot 06); the
+    server log had no `travelers_titles` title lines. The same client also joined a vanilla
+    26.3 server and drew `黑森林 / 群系` locally.
+  - The TT-only client joined a Horizon dedicated server **with** TT 0.2.0: the client
+    received the optional presence payload, the server logged
+    `title ... id=minecraft:dark_forest` and the client showed `黑森林 / 群系` from the
+    server's title packet. A fresh singleplayer world (`TT-hybrid-sp2`) likewise logged and
+    showed `丛林 / 群系` through the integrated server.
+  - A client **without** TT (`native-c666da0-f5023a5dc3ba`, AppleSkin only) joined the
+    TT 0.2.0 dedicated server: the optional payload did not block admission, the server sent
+    its title, and there were no disconnect or payload errors.
+  - Local-fallback dimension and combat checks: teleporting between the Nether and Overworld
+    queued and started `minecraft:overworld` (`主世界 / 维度`); after 1 damage the biome title
+    was queued at tick 181 instead of 21 (160 combat + 20 dwell ticks); switching the same
+    client from a TT server to a no-TT server reset the presence marker and the local
+    fallback ran again.
+  - The 0.2.0 tests used the test config `dwell_ticks = 20`, `cooldown_ticks = 0`,
+    `fade_in = 2`, `fade_out = 2`, `stay = 100` (and the server's `log_probe = true`);
+    defaults are unchanged (5 s dwell, 10 min cooldown, 10/70/20 fades).
 - **Official Horizon launcher 0.2.111, Nightly `c666da0`, isolated launcher/game homes:
-  v0.1.1 release.** The package was installed with `mods add-github` from the public
+  v0.1.1 release (historical).** The package was installed with `mods add-github` from the public
   repository's `v0.1.1` release (installed SHA-256 matched the registry entry); `native-build`
   succeeded with `left_out: []` both without Terralith/Tectonic and with Terralith + Tectonic
   Reworked, and the release build was verified in-world. See `CHANGELOG.md` for the full
@@ -285,9 +362,10 @@ mod (not included in this repository).
   defaults and hot reload, and the 10-minute cooldown suppressing a repeat entry. Those runs
   used `native-c666da0-3e0d0e1bb93d` (TT-only) and `native-c666da0-4ebe8f52ff37` (4 mods);
   the 0.1.0 release and notes remain available at tag `v0.1.0`.
-- **Not verified on the official build:** multiplayer multiple clients with different
-  languages, a dedicated server, and the remote-server custom-fade fallback. Dedicated
-  server/multi-client behavior follows the same server API as the tested singleplayer world.
+- **Not verified:** multiple clients with different languages on one server, a 0.1.x server
+  with a 0.2.0 client (0.1.x is `both` and keeps the old join check), Terralith/Tectonic
+  content in local-fallback mode (the own translation table is used by the same code path),
+  and a server-side config with custom fade timings on the first long remote title.
 
 ## Credits and licence
 

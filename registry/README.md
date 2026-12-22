@@ -6,16 +6,15 @@ Files for the `horizon-rust/horizon-mods` pull request:
 |---|---|
 | `mods/travelers_titles.toml.txt` | `mods/travelers_titles.toml` |
 | `icons/travelers_titles.png` | `icons/travelers_titles.png` |
-| `screenshots/01..05-*.png` | `screenshots/travelers_titles/01..05-*.png` |
+| `screenshots/01..06-*.png` | `screenshots/travelers_titles/01..06-*.png` |
 | `pr-body.md` | Pull request description (it links the release asset so the `stage` workflow can fetch it) |
 
-The entry's `sha256` and the PR body match the **`v0.1.1`** release asset,
-`travelers_titles-0.1.1.hmod` (485,216 bytes, SHA-256
-`b2a78dc9ef9938d9eaff7f8b076f03444efe22eebae2793b7e6b06ba60e4706a`). The release workflow builds it
+The entry's `sha256` and the PR body match the **`v0.2.0`** release asset,
+`travelers_titles-0.2.0.hmod` (493,516 bytes, SHA-256
+`0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`). The release workflow builds it
 from the tagged source; `cargo horizon-mod check` on the package passes. The asset is API-only
 (no mixins/modules) and pinned to Horizon `c666da0` with the list-backed mixins pin `e59da909`.
-The earlier `v0.1.0` release (58 own keys, no Terralith names) remains at its tag; the entry
-lists only 0.1.1.
+The earlier `v0.1.1` and `v0.1.0` releases remain at their tags; the entry lists only 0.2.0.
 
 Policy notes for reviewers:
 
@@ -44,7 +43,16 @@ Policy notes for reviewers:
   project's own English name for the id (`src/own_names.rs`, generated from `en_us.json` by
   `tools/gen_names.py`) before falling back to a name derived from the id; only unknown ids get
   the derived fallback. Verified by unit tests and in-world.
+- **Best-effort multiplayer (`side = "client"`).** The mod is not compared in Horizon's
+  join-time mod list, so it never blocks joining a server and a server with it admits clients
+  without it. A server with the mod sends an optional presence payload and keeps doing the
+  detection (biomes, structures, dimensions); a server without it (Horizon or vanilla) leaves
+  the client to draw biome and dimension titles locally. Structure titles still need the mod
+  on the server, because clients do not receive structure starts; the local fallback's
+  cooldown is in memory for the session and its combat check uses client-seen damage/attacks.
+  A server still on 0.1.x is `both` and keeps the old join check.
 
 `screenshots/` here are copies of the repository screenshots (own captures of biome, structure,
-dimension, long-title scaling, and the own `zh_cn` Terralith title with Terralith installed;
-01–04 contain no Terralith/Tectonic content).
+dimension, long-title scaling, the own `zh_cn` Terralith title with Terralith installed, and
+the local fallback on a Horizon server without the mod; 01–04 and 06 contain no
+Terralith/Tectonic content).
