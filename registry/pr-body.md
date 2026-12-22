@@ -3,7 +3,8 @@
 **File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
 
 > **Update for the existing entry:** `travelers_titles` 0.1.1 was merged in #3486 on
-> 2026-12-21. This PR updates the already-registered entry from 0.1.1 to **0.2.0** (release
+> 2026-12-21. This PR adds **0.2.0** to the already-registered entry and keeps the 0.1.1
+> version block for history (release
 > asset `travelers_titles-0.2.0.hmod`, SHA-256 `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`)
 > and adds screenshot 06. No other registry entry changes.
 >

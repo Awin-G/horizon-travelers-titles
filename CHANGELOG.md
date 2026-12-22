@@ -46,6 +46,9 @@ the server does not.
 - **Registry entry/PR body disclose the default title log** (`log_titles = true` writes one
   `[travelers_titles] title ...` line per title sent, alongside the `visited.txt` disclosure),
   following the optional review note on the merged 0.1.1 PR #3486.
+- The registry entry **keeps the merged 0.1.1 version block and appends 0.2.0**; the registry
+  check refuses removing an old version (`0.1.1: removed; take it down in revoked.toml
+  instead`).
 - Version bump to 0.2.0; README, manifest description and registry kit updated. 0.1.1 remains
   at tag `v0.1.1`; `v0.1.0` at its tag.
 

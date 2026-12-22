@@ -14,7 +14,10 @@ The entry's `sha256` and the PR body match the **`v0.2.0`** release asset,
 `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`). The release workflow builds it
 from the tagged source; `cargo horizon-mod check` on the package passes. The asset is API-only
 (no mixins/modules) and pinned to Horizon `c666da0` with the list-backed mixins pin `e59da909`.
-The earlier `v0.1.1` and `v0.1.0` releases remain at their tags; the entry lists only 0.2.0.
+The entry keeps the `0.1.1` version block (already registered) and adds `0.2.0`; the earlier
+`v0.1.1` and `v0.1.0` releases remain at their tags. The registry refuses removing an old
+version from an entry (`0.1.1: removed; take it down in revoked.toml instead`), so the update
+PR appends 0.2.0 instead of replacing 0.1.1.
 
 Policy notes for reviewers:
 
