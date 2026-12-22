@@ -52,6 +52,11 @@ the server does not.
 - Registry check limits: the summary is capped at 160 characters (shortened to 157), and each
   screenshot must be at most 1024 KiB; screenshot 06 was resized from 1856×1044 to 1408×792
   (782,331 bytes, matching 01–05) and is not part of the `.hmod` package.
+- **Registry update accepted:** the 0.2.0 update PR
+  [#3707](https://github.com/horizon-rust/horizon-mods/pull/3707) was merged on
+  2026-12-22T15:54:30Z (merge commit `40e4138e4f483e82c596f6d75447812aca90a9b3`); upstream
+  `main` now lists 0.2.0 and 0.1.1 for `travelers_titles`, with screenshot 06. `fetch`,
+  `stage` and `check` all passed on head `1f14bdd1`.
 - Version bump to 0.2.0; README, manifest description and registry kit updated. 0.1.1 remains
   at tag `v0.1.1`; `v0.1.0` at its tag.
 
