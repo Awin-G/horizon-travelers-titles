@@ -63,4 +63,5 @@ Policy notes for reviewers:
 `screenshots/` here are copies of the repository screenshots (own captures of biome, structure,
 dimension, long-title scaling, the own `zh_cn` Terralith title with Terralith installed, and
 the local fallback on a Horizon server without the mod; 01–04 and 06 contain no
-Terralith/Tectonic content).
+Terralith/Tectonic content). Registry limits: `summary` ≤ 160 characters (157) and each
+screenshot ≤ 1024 KiB; 06 is 1408×792 and 782,331 bytes, like 01–05.

@@ -49,6 +49,9 @@ the server does not.
 - The registry entry **keeps the merged 0.1.1 version block and appends 0.2.0**; the registry
   check refuses removing an old version (`0.1.1: removed; take it down in revoked.toml
   instead`).
+- Registry check limits: the summary is capped at 160 characters (shortened to 157), and each
+  screenshot must be at most 1024 KiB; screenshot 06 was resized from 1856×1044 to 1408×792
+  (782,331 bytes, matching 01–05) and is not part of the `.hmod` package.
 - Version bump to 0.2.0; README, manifest description and registry kit updated. 0.1.1 remains
   at tag `v0.1.1`; `v0.1.0` at its tag.
 
