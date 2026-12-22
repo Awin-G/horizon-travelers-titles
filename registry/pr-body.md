@@ -1,8 +1,19 @@
-**Project:** `travelers_titles` (new native mod) — **updated to 0.2.0**
+**Project:** `travelers_titles` (native mod, existing entry) — **updated to 0.2.0**
 
 **File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
 
-New project entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and six
+> **Update for the existing entry:** `travelers_titles` 0.1.1 was merged in #3486 on
+> 2026-12-21. This PR updates the already-registered entry from 0.1.1 to **0.2.0** (release
+> asset `travelers_titles-0.2.0.hmod`, SHA-256 `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`)
+> and adds screenshot 06. No other registry entry changes.
+>
+> The maintainer's optional follow-up note on #3486 (disclose the default title logs next
+> to the visited-data disclosure) is addressed in the entry and PR body: the only world data
+> written is `visited.txt`, and `log_titles = true` (default) writes one
+> `[travelers_titles] title ...` line per title sent; `log_titles = false` turns it off and
+> `log_probe` is off by default.
+
+Updated entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and six
 screenshots (`screenshots/travelers_titles/01-biome-title.png` …
 `06-local-fallback-zh_cn.png`).
 
