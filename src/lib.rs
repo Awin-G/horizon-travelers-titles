@@ -17,9 +17,14 @@
 //!   `structure.<ns>.<id>`, `travelers_titles.*`) with an English fallback.
 //!   Each client resolves them in its own selected language over the bundled
 //!   `assets/travelers_titles/lang/<code>.json` files (this mod's own
-//!   translations for 145 languages, including the Terralith biome and
-//!   structure names it references by id), a locally installed Terralith's
-//!   lang files and Minecraft's own lang files. When the selected language
+//!   translations for 145 languages, including the modded biome and
+//!   structure names it references by id from 24 Horizon worldgen mods:
+//!   Terralith, Regions Unexplored, TerraForged, Eternal Starlight, Twilight
+//!   Forest, Undergarden, The Bumblezone, YUNG's Better mods, Repurposed
+//!   Structures, Moog's structures, MoStructures, Underground Villages,
+//!   Spelunkery and Deeper and Darker), a locally installed mod's lang files
+//!   and Minecraft's own
+//!   lang files. When the selected language
 //!   has no entry for a key, the fallback is this mod's own English name for
 //!   the id when one exists; only an id this mod does not know falls back to
 //!   a title-cased name derived from the id;
@@ -150,7 +155,7 @@ show_structures = true
 show_dimensions = true
 
 # Whether vanilla (minecraft:) biomes and structures also get titles.
-# Set false to show only modded biomes/structures (for example a Terralith
+# Set false to show only modded biomes/structures (for example a worldgen mod
 # installed locally).
 show_vanilla_biomes = true
 show_vanilla_structures = true
@@ -430,10 +435,10 @@ fn is_vanilla(id: &str) -> bool {
 
 /// `biome.<namespace>.<path>` / `structure.<namespace>.<path>`.
 ///
-/// Terralith's own lang files (and Minecraft's) use the raw path, so a cave
-/// biome `terralith:cave/andesite_caves` is `biome.terralith.cave/andesite_caves`
-/// and `terralith:underground/giant_bee_hive` is
-/// `structure.terralith.underground/giant_bee_hive`.
+/// Mods' own lang files and Minecraft's use the raw path, so a cave biome
+/// `example:cave/andesite_caves` is `biome.example.cave/andesite_caves` and
+/// `example:underground/giant_bee_hive` is
+/// `structure.example.underground/giant_bee_hive`.
 fn key_for(prefix: &str, id: &str) -> String {
     let (namespace, path) = split_id(id);
     format!("{prefix}.{namespace}.{path}")
@@ -467,9 +472,9 @@ fn title_case_words(path: &str) -> String {
 }
 
 /// English fallback for a biome when the selected language has no entry:
-/// this mod's own English name for the id when it has one (Terralith biomes
-/// are referenced by id), otherwise a name derived from the last path
-/// segment, so `terralith:cave/andesite_caves` reads "Andesite Caves".
+/// this mod's own English name for the id when it has one (modded biomes are
+/// referenced by id), otherwise a name derived from the last path segment, so
+/// `example:cave/andesite_caves` reads "Andesite Caves".
 fn english_biome_name(id: &str) -> String {
     if let Some(name) = own_names::biome(id) {
         return name.to_owned();
@@ -481,10 +486,10 @@ fn english_biome_name(id: &str) -> String {
 
 /// English fallback for a structure when the selected language has no entry:
 /// this mod's own English name for the id when it has one (the 52 vanilla
-/// structures and the Terralith structures, referenced by id), otherwise a
-/// name derived from the path: Terralith's `underground/...` structures by
-/// their last segment ("Giant Bee Hive"), `abandoned_camp/alpine_highlands`
-/// by its first ("Abandoned Camp").
+/// structures and the modded structures, referenced by id), otherwise a name
+/// derived from the path: `underground/...` structures by their last segment
+/// ("Giant Bee Hive"), `abandoned_camp/alpine_highlands` by its first
+/// ("Abandoned Camp").
 fn english_structure_name(id: &str) -> String {
     if let Some(name) = own_names::structure(id) {
         return name.to_owned();
@@ -521,7 +526,7 @@ fn english_dimension_name(id: &str) -> String {
 
 #[derive(Clone, Debug)]
 struct QueuedTitle {
-    /// Translation key, e.g. `biome.terralith.basalt_cliffs`.
+    /// Translation key, e.g. `biome.example.basalt_cliffs`.
     key: String,
     /// English text used when no loaded language defines `key`.
     fallback: String,
@@ -2085,6 +2090,54 @@ mod tests {
         assert_eq!(
             english_structure_name("example:underground/new_ruin"),
             "New Ruin"
+        );
+    }
+
+    #[test]
+    fn modded_names_use_the_same_key_and_own_name_paths() {
+        // 0.3.0 namespaces use the generic key format and generated own-name
+        // table; none of them needs a special case in the title code.
+        assert_eq!(
+            biome_key("regions_unexplored:alpha_grove"),
+            "biome.regions_unexplored.alpha_grove"
+        );
+        assert_eq!(
+            structure_key("repurposed_structures:outpost_badlands"),
+            "structure.repurposed_structures.outpost_badlands"
+        );
+        assert_eq!(
+            structure_key("the_bumblezone:ancient_hoops"),
+            "structure.the_bumblezone.ancient_hoops"
+        );
+        assert_eq!(
+            english_biome_name("regions_unexplored:alpha_grove"),
+            "Alpha Grove"
+        );
+        assert_eq!(
+            english_biome_name("the_bumblezone:crystal_canyon"),
+            "Crystal Canyon"
+        );
+        assert_eq!(
+            english_structure_name("the_bumblezone:ancient_hoops"),
+            "Ancient Hoops"
+        );
+        assert_eq!(
+            english_structure_name("mns:circle_blackstone"),
+            "Blackstone Circle"
+        );
+        assert_eq!(english_structure_name("mns:grave_yard"), "Graveyard");
+        assert_eq!(
+            english_structure_name("undergarden:depleted_mine"),
+            "Depleted Mine"
+        );
+        assert_eq!(
+            english_structure_name("betterdungeons:small_dungeon"),
+            "Small Dungeon"
+        );
+        // An unknown modded id still falls back to the id-derived name.
+        assert_eq!(
+            english_structure_name("unknownmod:brand_new_structure"),
+            "Brand New Structure"
         );
     }
 

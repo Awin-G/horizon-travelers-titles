@@ -1,22 +1,74 @@
-**Project:** `travelers_titles` (native mod, existing entry) — **updated to 0.2.0**
+**Project:** `travelers_titles` (native mod, existing entry) — **updated to 0.3.0**
 
-**File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
+**File:** https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.3.0/travelers_titles-0.3.0.hmod
 
-> **Update for the existing entry:** `travelers_titles` 0.1.1 was merged in #3486 on
-> 2026-12-21. This PR adds **0.2.0** to the already-registered entry and keeps the 0.1.1
-> version block for history (release
-> asset `travelers_titles-0.2.0.hmod`, SHA-256 `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`)
-> and adds screenshot 06. No other registry entry changes.
->
-> The maintainer's optional follow-up note on #3486 (disclose the default title logs next
-> to the visited-data disclosure) is addressed in the entry and PR body: the only world data
-> written is `visited.txt`, and `log_titles = true` (default) writes one
-> `[travelers_titles] title ...` line per title sent; `log_titles = false` turns it off and
-> `log_probe` is off by default.
+> **Update for the existing entry:** `travelers_titles` 0.2.0 was merged in #3707 on
+> 2026-12-22. This PR adds **0.3.0** and keeps the `0.2.0` and `0.1.1` version blocks for
+> history (release asset `travelers_titles-0.3.0.hmod`, SHA-256
+> `e2e9dcad52f7915a07f408a8b85e5680288f2b706c51b42a251dd61eeccf626f`). The local-only 0.2.1 presentation prep was never tagged or released;
+> its eight BSL screenshots, README/NOTICE/registry cleanup and version bump are folded
+> into 0.3.0. The main change is the expanded own-name fallback: the table now covers
+> **646 modded names (241 biomes + 405 structures) from 24 Horizon worldgen mods** — the
+> old 182-key table already had 95 biomes + 29 structures, and 0.3.0 adds **522 new keys**
+> (146 biomes + 376 structures) from **23 more Horizon worldgen mods** — in all 145
+> languages, **704 keys** per language. No title-code, config or multiplayer changes from
+> 0.2.0. No other registry entry changes.
 
-Updated entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and six
-screenshots (`screenshots/travelers_titles/01-biome-title.png` …
-`06-local-fallback-zh_cn.png`).
+### What changed in 0.3.0
+
+- **Name table:** 704 keys per language (was 182); **24 Horizon worldgen mods / 646
+  modded names (241 biomes + 405 structures)** in total. 0.3.0 adds **146 biomes + 376
+  structures** from 23 mods (the old table already had 95 biomes + 29 structures from
+  Terralith):
+  - biomes: Regions Unexplored 71, TerraForged 17, Eternal Starlight 15, Twilight Forest 14,
+    Undergarden 20, The Bumblezone 9;
+  - structures: The Bumblezone 33, Undergarden 1, YUNG's Better mods 25
+    (`betterdeserttemples` 1, `betterdungeons` 5, `betterfortresses` 1,
+    `betterjungletemples` 1, `bettermineshafts` 13, `betteroceanmonuments` 1,
+    `betterstrongholds` 1, `betterwitchhuts` 2), Repurposed Structures 71, Moog's
+    `mvs` 130 / `mns` 52 / `mss` 35 / `mes` 5, MoStructures 21, Underground Villages 1,
+    Spelunkery 1, Deeper and Darker 1.
+- **English labels:** 514 unique labels; 6 already existed in the 182-key table
+  ("Desert Pyramid", "Jungle Pyramid", "Ruined Portal", "Steppe", "Gravel Beach",
+  "Shrubland") and are reused for the new keys; 508 are new. Labels come from the mods' own
+  display names/upstream language files where available (Terralith, Regions Unexplored,
+  TerraForged, Eternal Starlight, Twilight Forest, Undergarden, The Bumblezone), or readable names
+  derived from structure ids where the mod names nothing (e.g.
+  `repurposed_structures:outpost_badlands` → "Badlands Pillager Outpost",
+  `mns:circle_blackstone` → "Blackstone Circle"); a few odd ids are normalised.
+- **Translations:** 108 non-derived languages (23 official languages other than English +
+  85 full languages) translated with the local **`qwen3.5:9b`** model via Ollama, one
+  request at a time per model copy, 60 names per request, `think` off, JSON output (the
+  last 30 languages were split across a GPU worker and a slower CPU copy); 36 derived
+  languages copy their base language's table as before; `en_us` is the English source
+  table. This is
+  a best-effort machine-translation pass: mistakes, awkward wording and English residue are
+  expected and accepted; the entry/README say so and corrections are welcome.
+- **Tooling:** `tools/modded_keys.json` (522 expected keys), `tools/base_keys.json` (the old
+  182 keys), generic `tools/gen_names.py` (now 241 biome + 457 structure entries) and
+  `tools/verify_langs.py` (145 × 704, exact key sets, 24 mod namespaces, unexpected-prefix
+  check).
+- **README / NOTICE / manifest / entry / this PR:** all 24 worldgen mods are described
+  uniformly (no separate section for any single mod); attribution, counts, licences,
+  source links and rights-holder contact live in `NOTICE`, and mods not in the table are
+  not listed.
+- **Screenshots (0.2.1 prep, folded):** old `01`–`06` PNGs removed; new `01`–`08` JPEGs:
+  `01-sunflower-plains-en_us`, `02-cherry-grove-zh_cn`, `03-pale-garden-zh_tw`,
+  `04-flower-forest-ja_jp`, `05-frozen-peaks-ko_kr`, `06-jagged-peaks-de_de`,
+  `07-taiga-village-fr_fr`, `08-snowy-taiga-ru_ru`. Sizes 59–200 KB (limit 1024 KiB each),
+  8 images (limit 8), 1280×720 each. Capture: `Shots` test world (seed 42, vanilla worldgen,
+  Horizon 26.3, TT 0.2.0, no worldgen mods), BSL Shaders v10.1.10 at ULTRA-equivalent
+  settings (3072×3072 shadow map over 512 blocks, TAA, light shafts, coloured shadows, AO),
+  FOV 90, render distance 32, simulation distance 16, entity distance 2.0, fancy graphics;
+  daylight cycle frozen and `day_time` read back at every capture: 26000 (en_us sunflower
+  plains), 11800 (zh_cn cherry grove), 19900 (zh_tw pale garden, night), 10000 (ja_jp
+  flower forest), 11000 (ko_kr frozen peaks), 10500 (de_de jagged peaks), 15000 (fr_fr
+  taiga village, night; the save's earlier night view was ~15044), 10000 (ru_ru snowy
+  taiga). The title and subtitle strings were read from the client (`messages`) before each
+  shot. The pale garden and taiga village shots are night scenes.
+Updated entry `mods/travelers_titles.toml`, icon `icons/travelers_titles.png`, and eight
+screenshots (`screenshots/travelers_titles/01-sunflower-plains-en_us.jpg` …
+`08-snowy-taiga-ru_ru.jpg`).
 
 - [x] I made it, or I am allowed to publish it, under the licence the entry names.
 - [ ] If it ports or translates another mod, the original's licence allows it (or its authors agreed), and my page credits and links the original.
@@ -25,82 +77,50 @@ screenshots (`screenshots/travelers_titles/01-biome-title.png` …
 - [x] The `source` link has the code this file was built from.
 - [x] I ran `cargo horizon-mod check <file>` and it passed.
 
-> **What changed since the earlier 0.1.0 push:** 0.1.0 was the first public release (58 own
-> keys; Terralith names were not bundled). 0.1.1 made the package self-contained with our
-> **own translations of the Terralith names in all 145 languages** (182 keys each), added a
-> fallback through our own English name before the id-derived name, and added the
-> rights-holder/takedown notice. **0.2.0 makes the mod a "best effort" client mod:**
-> `side = "client"` (it is not compared in Horizon's join-time mod list and never blocks
-> joining a server); a server with the mod sends an optional presence payload and keeps
-> doing the detection (biomes, structures, dimensions); a server without it — another
-> Horizon server or a vanilla server — leaves the client to draw biome and dimension titles
-> locally from its own world. Structure titles still need the mod on the server, because
-> clients do not receive structure starts. The local fallback has no structure titles and
-> remembers its cooldown for the current session only. No Terralith code, worldgen/data-pack
-> data, assets or language files are included in any release.
-
 ### Why the second box is not checked: clean-room rewrite, not a port or translation
 
 This is **not a port or translation** of Traveler's Titles. It is an independent clean-room
-rewrite of the idea (configurable title cards on entering a biome/structure/dimension),
-written as new Rust code for Horizon's native API. Per the rewrite case of promise 2 in the
-mod policy, it copies nothing of the original: no source, classes, mixins, textures, models,
-sounds, icons or language text. The original [Traveler's Titles](https://modrinth.com/mod/travelers-titles)
+rewrite of the idea (title cards on entering a biome/structure/dimension), written as new Rust
+code for Horizon's native API. Per the rewrite case of promise 2 in the mod policy, it copies
+nothing of the original: no source, classes, mixins, textures, models, sounds, icons or
+language text. The original [Traveler's Titles](https://modrinth.com/mod/travelers-titles)
 by YUNG and contributors is LGPL-3.0-only; it is credited and linked on the page, in `NOTICE`
 and here as the inspiration and namesake. The name is kept as a tribute. This project is not
 affiliated with, sponsored or endorsed by YUNG or the Traveler's Titles authors.
 
-- New Rust code uses Horizon's `server_tick` / `living_damage_post` / `player_logged_in` /
-  `client_tick_pre` / `gui_layer_pre` / `client_living_hurt` hooks, `LevelRef::client_biome`,
-  an optional payload and the vanilla title channel; the mod's feature set extends the idea
-  with structure titles, dwell/combat/cooldown timing, long-title fitting and the local
-  biome/dimension fallback.
-- The 145-language files are the mod's own original text for **182 keys**: the three subtitle
-  labels, three dimensions, 52 vanilla structures (including the 26.3 structures Minecraft
-  does not name itself), **95 Terralith biomes** and **29 Terralith structures**. They were
-  written or translated for this project with AI assistance. No Minecraft language file and
-  no upstream Traveler's Titles language text is copied; vanilla biome names are resolved
-  from the player's own game files at runtime (`biome.minecraft.<id>`).
+The 145-language files are the mod's own original text for **704 keys**: three subtitle
+labels, three dimensions, 52 vanilla structures (including the 26.3 structures Minecraft does
+not name itself), and **241 biomes + 405 structures from 24 Horizon worldgen mods**
+(Terralith 95+29, Regions Unexplored 71, TerraForged 17, Eternal Starlight 15, Twilight
+Forest 14, Undergarden 20+1, The Bumblezone 9+33, YUNG's Better mods 25, Repurposed
+Structures 71, Moog's MVS 130 / MNS 52 / MSS 35 / MES 5, MoStructures 21, Underground
+Villages 1, Spelunkery 1, Deeper and Darker 1). They are AI-assisted (the 0.3.0 additions
+with the local `qwen3.5:9b` model), not official translations. No Minecraft language file,
+no upstream Traveler's Titles language text and no language file from the 24 mods is copied;
+vanilla biome names are resolved from the player's own game files at runtime
+(`biome.minecraft.<id>`), and the modded names are referenced by biome/structure id only.
 
-### Terralith: own translations, no Terralith code/data/language files
+### Modded names (24 mods)
 
-[Terralith](https://modrinth.com/mod/terralith) is created by Stardust Labs and is **not
-included**. This project is unofficial and not affiliated with, sponsored or endorsed by
-Stardust Labs or the Terralith authors. **No Terralith code, worldgen/data-pack data,
-assets, textures, models, sounds, language files or jar are in the repository or package**,
-and no modified or converted Terralith data pack/mod is distributed.
-
-To show a title for a Terralith biome/structure, the mod only references the Terralith
-biome/structure id and English display name and shows its **own** translation of that name:
-
-- 95 Terralith biomes + 11 Terralith-named structures + 18 structures Terralith leaves
-  unnamed (named by this project) = 29 Terralith structures;
-- the 85 `FULL` languages already carried self-authored Terralith translations; for 0.1.1
-  the 24 official languages were also given complete own translations of the 106 Terralith
-  names, and the 30 languages derived from them follow their base. All 145 × 182 entries are
-  now the mod's own text, not Terralith's language files;
-- independence check: of 2,544 Terralith entries across the 24 official languages, 640
-  (25.2%) coincide with Terralith's official translation (mostly proper names and short
-  terms) and 1,904 differ — for example our `zh_cn` for `terralith:forested_highlands` is
-  **森林高地**, where Terralith's `zh_cn` says 林荫高地;
-- translations are **AI-assisted, not official**, and not reviewed by native speakers;
-- Terralith is credited and linked as the source of the biomes/structures identified;
-- **Rights holders:** if Stardust Labs or anyone else believes any content here infringes
-  their rights, please open an issue at
-  <https://github.com/Awin-G/horizon-travelers-titles/issues> (or contact Awin-G via
-  GitHub) and we will remove or revise the affected content promptly — no formal process
-  needed. This notice is in `NOTICE`, the README and the entry.
-
-This is a compatibility/identification use of names plus our own translations, not a port
-or translation of Terralith; the entry's second checkbox remains about the clean-room
-Traveler's Titles rewrite and stays unticked for that reason.
+The fallback covers **24 Horizon worldgen mods**: only names/ids are referenced; none of
+their code, worldgen data, data-pack files, assets, language files or jars are included.
+Their names are the work of their authors; this project is unofficial and unaffiliated.
+Terralith contributes 95 biomes + 29 structures (already in the old 182-key table); the other
+23 mods add 146 biomes + 376 structures in 0.3.0. `NOTICE` lists each namespace, mod, count,
+licence and source link for all 24 mods, plus the rights-holder contact: if any author or
+rights holder believes any content infringes their rights, open an issue at
+<https://github.com/Awin-G/horizon-travelers-titles/issues> and we will remove or revise it
+promptly. English labels come from the mods' own/upstream language files where available,
+otherwise readable names derived from the structure ids; the translations are this project's
+own AI-assisted text, not official names of those mods.
 
 ### Details
 
-- **Release asset:** `travelers_titles-0.2.0.hmod`, **493516 bytes**, SHA-256
-  `0dd8972596ba96fbfad07d0afaf0244607bd698d7aa919f53d1d5e3e46f60122`, attached to tag `v0.2.0`:
-  https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.2.0/travelers_titles-0.2.0.hmod
-  (0.1.1 and 0.1.0 remain at their tags as earlier public packages.)
+- **Release asset:** `travelers_titles-0.3.0.hmod`, **1,471,101 bytes**, SHA-256
+  `e2e9dcad52f7915a07f408a8b85e5680288f2b706c51b42a251dd61eeccf626f`, attached to tag `v0.3.0`:
+  https://github.com/Awin-G/horizon-travelers-titles/releases/download/v0.3.0/travelers_titles-0.3.0.hmod
+  (0.2.0, 0.1.1 and 0.1.0 remain at their tags as earlier public packages; 0.2.1 was never
+  released.)
 - **Data and logs (reviewer follow-up from #3486):** the only world data written is
   `<world>/horizon-mod-data/travelers_titles/visited.txt` (last-shown times for the cooldown /
   once-per-save). By default (`log_titles = true`) the server writes one
@@ -112,62 +132,47 @@ Traveler's Titles rewrite and stays unticked for that reason.
   portable. API-only: no mixins or native modules.
 - **Built and checked with `cargo-horizon-mod` at Horizon `c666da0`** (Nightly 2026-12-20):
   `cargo horizon-mod build` produces `target/horizon-mod/travelers_titles.hmod`;
-  `cargo horizon-mod check` passes with no licence warning and no data errors. The release
-  workflow runs `verify_langs.py`, builds, checks the package and rejects any Terralith
-  code/data/assets/jar in it.
+  `cargo horizon-mod check` passes with no licence warning and no data errors; `cargo
+  horizon-mod check target/horizon-mod/travelers_titles.hmod` reports 0.3.0, 1,471,101 bytes,
+  SHA-256 `e2e9dcad…`, portable. The release workflow runs `verify_langs.py`, builds and
+  checks the package and rejects any bundled `data/` directory, any asset outside
+  `assets/travelers_titles/lang/`, or any jar from any mod or Minecraft.
 - **Local checks:** `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`,
-  `cargo test` (**11 tests**: keys/fallbacks, own-English-name-before-id fallback order,
-  config defaults/parsing/clamping, cooldown history, dwell/combat eligibility,
-  long-title scaling, fade alpha, local-fallback tick cooldown and queue/combat rules),
-  `python3 tools/verify_langs.py` (145 languages × 182 keys;
-  no empty values/unexpected prefixes), `python3 tools/gen_names.py` (regenerates
-  `src/own_names.rs` from `en_us.json`), project `cargo horizon-mod check`, package build
-  and `cargo horizon-mod check <hmod>`; `cargo horizon-mod fits` reports `c666da0 made for`.
+  `cargo test` (**12 passed**, run with `CARGO_TARGET_DIR=$PWD/target` because the shared cargo
+  target dir had a stale `horizon-mod-vocab` build from another project),
+  `python3 tools/verify_langs.py` (145 languages × 704 keys; exact key sets; 24 mod
+  namespaces; no empty values/unexpected prefixes), `python3 tools/gen_names.py` (regenerates
+  `src/own_names.rs` from `en_us.json`: 241 biomes + 457 structures; no diff), `cargo
+  horizon-mod build` and `cargo horizon-mod check` on the package.
+- **Translation evidence:** inventory from the Horizon registry (`horizon-mods`, 473
+  entries) and current release hmods of the 23 added mods; the old table had 124 modded
+  names; 522 added keys / 514 unique labels; 6 reused
+  old labels, 508 new; 108 non-derived languages × 508 = **54,864** model strings plus
+  reuse; 36 derived languages copied from base; 145 × 704 = **102,080** total strings; key
+  checks pass; raw per-language outputs and timings are kept outside the package in
+  `docs/review/travelers-titles-hybrid/0.3.0-i18n/`. English labels were checked against the
+  mods' own/upstream lang where available (Twilight Forest 14, Undergarden 19+1,
+  The Bumblezone 9+33, Eternal Starlight 15, Regions Unexplored 71, TerraForged 17) and
+  otherwise derived/named from ids.
 - **Fallback order:** selected language → our own English name for the biome/structure id
-  (`src/own_names.rs`, generated from `en_us`; e.g. `terralith:alpha_islands_winter` →
-  "Alpha Islands (Winter)", `terralith:rubble_desert` → "Desert Rubble") → title-cased id
-  fallback (only for unknown ids). Unit test covers all three steps.
-- **Official Horizon launcher 0.2.111** (Nightly `c666da0`, isolated launcher/game homes):
-  - **0.2.0 best-effort tests** (TT-only client `native-c666da0-c97bd3d2a775`):
-    joined a Horizon dedicated server **without** TT (`native-c666da0-f5023a5dc3ba`,
-    AppleSkin only) and drew `黑森林 / 群系` through the local fallback (screenshot 06); the
-    server log had no `travelers_titles` title lines. The same client joined a vanilla 26.3
-    server and drew `黑森林 / 群系` locally.
-  - Joined a Horizon dedicated server **with** TT 0.2.0: the optional presence payload was
-    received, the server logged `title ... id=minecraft:dark_forest`, and the client showed
-    `黑森林 / 群系` from the server's title packet. A fresh singleplayer world
-    (`TT-hybrid-sp2`) logged and showed `丛林 / 群系`.
-  - A client **without** TT (`native-c666da0-f5023a5dc3ba`) joined the TT 0.2.0 dedicated
-    server with no disconnect or payload errors and received the server's title.
-  - Local fallback dimension title (`minecraft:overworld` → `主世界 / 维度`) started on a
-    Nether→Overworld teleport; after 1 damage the biome title was queued at tick 181 instead
-    of 21 (160 combat + 20 dwell ticks); switching the same client from a TT server to a
-    no-TT server reset the presence flag and the local fallback ran again. Test config:
-    `dwell_ticks = 20`, `cooldown_ticks = 0`, `fade_in = 2`, `fade_out = 2`, `stay = 100`.
-  - **0.1.1 evidence (unchanged translation/name data):**
-  - `mods add-github https://github.com/Awin-G/horizon-travelers-titles --trust-native-code`
-    installed release `v0.1.1` (SHA-256 matched);
-  - `native-build --trust-native-code` produced `native-c666da0-c4086716ef4f` (API-only;
-    `left_out: []`) without Terralith/Tectonic, and `native-c666da0-9af02eed0b0b` (four
-    native mods; `left_out: []`) alongside Terralith + Tectonic Reworked;
-  - own-translation evidence in a Terralith + Tectonic world: entering
-    `terralith:forested_highlands` logged
-    `title kind=biome id=terralith:forested_highlands key=biome.terralith.forested_highlands`
-    and displayed **森林高地 / 群系** — our own `zh_cn` table, not Terralith's language file
-    (Terralith official `zh_cn` is 林荫高地); screenshot
-    `05-terralith-title-zh_cn.png` (captured with test build
-    `native-c666da0-43376df9c2e1`, 4 native mods, same package content);
-  - 0.1.0 regression runs verified: biome titles `minecraft:dark_forest` /
-    `minecraft:plains`; structure `minecraft:abandoned_camp_old_growth_spruce_taiga` (long
-    English and Chinese names scaled to the screen) and `minecraft:ocean_ruin_cold`;
-    dimension `minecraft:the_nether` / `minecraft:overworld`; default 10-minute cooldown
-    suppressing a repeat forest entry; config generation and hot reload (`dwell_ticks`
-    100→20, `cooldown_ticks` 12000→0, toggles); no worldgen errors or panics. The
-    title-detection/scheduling code is unchanged in 0.1.1.
+  (`src/own_names.rs`, generated from `en_us`; e.g. `mns:circle_blackstone` → "Blackstone
+  Circle", `repurposed_structures:outpost_badlands` → "Badlands Pillager Outpost") →
+  title-cased id fallback (only for unknown ids). Unit tests cover all three steps; the new
+  entries use the same generic `key_for` / `own_names` path.
+- **0.2.0 best-effort multiplayer (unchanged in 0.3.0; official launcher 0.2.111, Nightly
+  `c666da0`, isolated homes):** TT-only client `native-c666da0-c97bd3d2a775` joined a Horizon
+  dedicated server without TT (`native-c666da0-f5023a5dc3ba`) and a vanilla 26.3 server and
+  drew `黑森林 / 群系` locally; it joined a TT 0.2.0 dedicated server and singleplayer and
+  received the server titles; a client without TT joined the TT server without errors; local
+  fallback dimension/combat/switch tests passed. Test config:
+  `dwell_ticks = 20`, `cooldown_ticks = 0`, `fade_in = 2`, `fade_out = 2`, `stay = 100`.
+- **Fallback path:** verified in 0.1.1 with a locally installed worldgen mod (its `zh_cn`
+  name was displayed from this project's own table); the generic fallback code is unchanged
+  in 0.3.0, and the new namespaces are ordinary `biome.<ns>.<id>` / `structure.<ns>.<id>`
+  keys with entries in all 145 language files. In-world title display for the new modded
+  namespaces was not tested with those mods installed.
 - **Source:** <https://github.com/Awin-G/horizon-travelers-titles> (MIT; `LICENSE`, `NOTICE`).
-  Icon and screenshots are original/own captures; screenshot 05 is from a test world with
-  Terralith installed; 01–04 and 06 contain no Terralith/Tectonic content (06 is the local
-  fallback on a Horizon server without the mod).
+  Screenshots are own captures from a vanilla test world with BSL Shaders (not included).
 - **Known limitations (also in the entry and README):** vanilla title-channel appearance
   only (no colour/size/position/sound/config screen; fixed white with shadow); structure
   titles need the mod on the server/integrated server (the local fallback has biome and
@@ -176,7 +181,7 @@ Traveler's Titles rewrite and stays unticked for that reason.
   mixed-version setups not separately tested; structure detection only in loaded chunks and
   one title per overlapping burst; combat only on resolved damage; a world saved with the mod
   on a client without it triggers Horizon's world-open missing-mod prompt (engine behaviour
-  for client-side code mods, not a join check); Terralith names are our own AI-assisted
-  translations (not official; wording differs from official where noted, proper names may
-  match); Terralith must be installed in the world for its biomes/structures to exist; rights
-  holders can ask for removal/change via the issue tracker.
+  for client-side code mods, not a join check); modded names are our own AI-assisted
+  translations (not official), the 0.3.0 additions are local-9B machine translation and may
+  contain mistakes, and each mod must be installed in the world for its biomes/structures to
+  exist.

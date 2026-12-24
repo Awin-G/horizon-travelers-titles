@@ -1,5 +1,112 @@
 # Changelog
 
+## 0.3.0 — own-name fallback for 241 biomes + 405 structures from 24 Horizon mods (704 keys, 145 languages); BSL gallery and README/NOTICE cleanup
+
+0.2.1 was a local-only presentation prep and was never tagged, released or pushed; its BSL
+screenshot gallery, README/NOTICE cleanup and version bump are folded into 0.3.0. The title
+code, config and the previous 182-key table are unchanged. New in 0.3.0: the name table grows
+to **704 keys** in all 145 languages, adding 522 names from 23 Horizon worldgen mods on top of
+the 124 modded names already in the old table (95 biomes + 29 structures), for **24 mods /
+646 modded names (241 biomes + 405 structures)** in total.
+
+### Added
+
+- **Name table, 24 Horizon worldgen mods (646 modded names: 241 biomes + 405 structures;
+  704 keys with 52 vanilla structures and 6 labels/dimensions).** 0.3.0 adds **522 new names
+  (146 biomes + 376 structures) across 23 added namespaces** in every language:
+  - **6 biome/dimension mods (146 biomes):** Regions Unexplored 71 (`regions_unexplored`),
+    TerraForged 17 (`reterraforged`), Eternal Starlight 15 (`eternal_starlight`), Twilight
+    Forest 14 (`twilightforest`), Undergarden 20 + 1 structure (`undergarden`), The
+    Bumblezone 9 + 33 structures (`the_bumblezone`).
+  - **17 structure mods (342 structures):** YUNG's Better mods 25 (`betterdeserttemples` 1,
+    `betterdungeons` 5, `betterfortresses` 1, `betterjungletemples` 1, `bettermineshafts` 13,
+    `betteroceanmonuments` 1, `betterstrongholds` 1, `betterwitchhuts` 2), Repurposed
+    Structures 71, Moog's MVS 130 / MNS 52 / MSS 35 / MES 5, MoStructures 21, Underground
+    Villages 1, Spelunkery 1, Deeper and Darker 1.
+  - **514 unique English labels** among the added names; 6 already existed in the 182-key
+    table (Desert Pyramid, Jungle Pyramid, Ruined Portal, Steppe, Gravel Beach, Shrubland)
+    and are reused for the new keys; 508 are new. English labels come from the mods' own
+    display names or upstream language files where available (Terralith, Regions Unexplored,
+    TerraForged, Eternal Starlight, Twilight Forest, Undergarden, The Bumblezone), or
+    readable names derived from the structure ids where the mod names nothing (e.g.
+    `repurposed_structures:outpost_badlands` → "Badlands Pillager Outpost",
+    `mns:circle_blackstone` → "Blackstone Circle"); a handful of odd ids are normalised by
+    hand (`mvs:azelea_house` → "Azalea House", `mvs:lecturn_garden` → "Lectern Garden",
+    `mvs:dead_tree_*` → "Dead <Wood> Tree", `mns:grave_yard` → "Graveyard"). Inventory: 473
+    registry entries scanned, current release hmods inspected for
+    `data/<ns>/worldgen/{biome,structure}`; no code, worldgen data or language files from
+    these mods are bundled.
+- **145-language translation of the 508 new labels.** 108 non-derived languages (23 official
+  languages other than English + 85 full languages) were machine-translated with the local
+  **`qwen3.5:9b`** model through Ollama — **one request at a time per model copy**, 60 names
+  per request, `think` off, JSON output, 0.2 temperature; 36 derived languages (de_at,
+  en_au, pt_pt, es_cl, zh_hk, …) copy their base language's table as before. `en_us` is the
+  English source table. Translation mistakes/awkward wording are expected and accepted for
+  this pass; corrections are welcome.
+- **Tooling:** `tools/modded_keys.json` (522 added keys), `tools/base_keys.json` (the previous
+  182 keys), generic `tools/gen_names.py` (parses every `biome.<ns>.<id>` /
+  `structure.<ns>.<id>`; now 241 biome + 457 structure entries) and `tools/verify_langs.py`
+  (145 × 704 keys, 24 mod namespaces, exact key-set check, unexpected-prefix check).
+- `NOTICE` lists all 24 worldgen mods with namespaces, counts, licences and source links,
+  plus the rights-holder contact; README describes the modded fallback and the limits.
+
+### Changed (0.2.1 presentation prep, folded into 0.3.0)
+
+- **README and NOTICE:** the modded-name compatibility, attribution and no-bundling text is
+  written uniformly for all 24 worldgen mods (no separate section for any single mod);
+  attribution, licences, source links and rights-holder contact live in `NOTICE`, and mods
+  that are not in the name table are not listed. The manifest description/credits and the
+  registry entry/PR body follow the same uniform style. The clean-room Traveler's Titles
+  statement and the data/log disclosure remain.
+- **Screenshots replaced:** the six old PNGs (`01-biome-title.png` … `06-local-fallback-zh_cn.png`)
+  were removed and replaced by eight 1280×720 JPEGs, one per common language:
+  `01-sunflower-plains-en_us`, `02-cherry-grove-zh_cn`, `03-pale-garden-zh_tw`,
+  `04-flower-forest-ja_jp`, `05-frozen-peaks-ko_kr`, `06-jagged-peaks-de_de`,
+  `07-taiga-village-fr_fr`, `08-snowy-taiga-ru_ru`. Files are 59–200 KB each (1.0 MB total).
+- **Capture setup:** `Shots` test world (seed 42, vanilla worldgen, Horizon 26.3, Traveler's
+  Titles 0.2.0, no worldgen mods), BSL Shaders v10.1.10 at ULTRA-equivalent settings
+  (`shadowMapResolution=3072`, `shadowDistance=512.0`, TAA, light shafts, coloured shadows,
+  AO, shadow filtering; log: `shadow map 3072x3072 over 512 blocks`), FOV 90, render distance
+  32, simulation distance 16, entity distance 2.0, fancy graphics, 1856×1044 captures
+  downscaled to 1280×720 JPEG (quality 88). The taiga village and pale garden shots are night
+  scenes, as requested.
+- **Exact in-game times:** the daylight cycle was frozen (`gamerule advance_time false` on
+  this Horizon build) and `day_time` was read back from `horizon-ctl status` at every shot;
+  all matched the requested values: English sunflower plains `26000`, Simplified Chinese
+  cherry grove `11800`, Traditional Chinese pale garden `19900`, Japanese flower forest
+  `10000`, Korean frozen peaks `11000`, German jagged peaks `10500`, French taiga village
+  `15000` (night; the save's earlier night view was ~15044), Russian snowy taiga `10000`.
+  Every title string/subtitle was read from the running client (`messages`) before capture.
+- **Version/registry:** version bumped to 0.3.0 (the unreleased 0.2.1 entry is dropped); the
+  registry entry keeps `0.1.1` and `0.2.0` and appends `0.3.0`; screenshots and PR body/kit
+  updated. **Not pushed yet** — commit, tag, release and registry PR are pending user
+  approval; the release asset is built locally from the working tree.
+
+### Verification
+
+- `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (**12 passed**, run with `CARGO_TARGET_DIR=$PWD/target`; the shared cargo target dir had a
+  stale `horizon-mod-vocab` build from another project), `python3 tools/verify_langs.py`
+  (**145 × 704**), `python3 tools/gen_names.py` (**241 biomes, 457 structures**, no diff
+  on re-run), `cargo horizon-mod build` and `cargo horizon-mod check
+  target/horizon-mod/travelers_titles.hmod` at Horizon `c666da0` all pass.
+- Package `travelers_titles-0.3.0.hmod`: **1,471,101 bytes**, SHA-256
+  `e2e9dcad52f7915a07f408a8b85e5680288f2b706c51b42a251dd61eeccf626f`; `cargo horizon-mod check` reports 0.3.0, format
+  `native-1/c666da0…/e59da909…`, portable, unsigned.
+- Modded name checks: every one of the 646 modded keys has a non-empty value in all 145
+  languages; the 522 added keys match `tools/modded_keys.json` exactly; `en_us` has 241 biome
+  + 457 structure names; 6 reused labels match the pre-existing keys; no `biome.minecraft.*`
+  keys; `145 × 704 = 102,080` strings plus 145 JSON files parse.
+- Translation run: 108 languages finished (0 warnings/fallbacks; per-language wall time sum 26024 s = 7.2 h, min 139 s / max 1779 s). Wall clock 18:36–00:40 Asia/Shanghai (about 6.1 h, including a host suspend gap around 18:49–19:15), under the local qwen3.5:9b: first 78 languages on one GPU worker (:11434, ~3 min each), then the last 30 split between the GPU (26) and a CPU copy (:11435; tlh_aa 1432 s, qya_aa 1445 s, tok 1308 s; jbo_en moved to the free GPU and took 163 s). 508 new labels per language; 108 × 508 = 54,864 model strings; 6 reused old labels; 36 derived languages copied from base.
+- Screenshot evidence (unchanged in 0.3.0): `horizon-ctl status` `day_time` matched at each
+  capture; 8 images 1280×720, 59–200 KB; title/subtitle strings matched the expected
+  language entries (`Sunflower Plains / Biome`, `樱花树林 / 群系`, `蒼白之園 / 生態域`,
+  `花の森 / バイオーム`, `얼어붙은 봉우리 / 생물 군계`, `Zerklüftete Gipfel / Biom`,
+  `Village de la taïga / Structure`, `Заснеженная тайга / Биом`).
+- Evidence kept outside the package: `docs/review/travelers-titles-hybrid/0.3.0-i18n/`
+  (inventory, labels/reuse map, translation scripts, per-language timings and raw
+  `translations/<code>.json`), plus the horizon-mods registry clone used for the inventory.
+
 ## 0.2.0 — best-effort multiplayer: `side = "client"`, server presence handshake and local fallback
 
 Makes the mod a "best effort" client mod: it never blocks joining a server, shows structure

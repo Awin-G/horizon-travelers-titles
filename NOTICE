@@ -14,61 +14,82 @@ new Rust code for Horizon's native mod API. The name is kept as a tribute.
 ## What the package contains
 
 - **Code** in `src/lib.rs` and the build files: original work by Awin-G, MIT.
-- **Language files** in `assets/travelers_titles/lang/` (145 languages, 182
+- **Language files** in `assets/travelers_titles/lang/` (145 languages, 704
   keys each): original text written or translated for this project with AI
   assistance. They cover the mod's own 58 keys (the three subtitle labels, the
   three dimensions, and the names of 52 vanilla structures that Minecraft 26.3
-  does not name in its own language files), plus **the names of 95 Terralith
-  biomes and 29 Terralith structures** (11 Terralith structures are named by
-  Terralith; the other 18 are unnamed there and were named by this project).
-  Terralith names are referenced by biome/structure id
-  and were translated for this project from their English display names; they
-  are **not copies of Terralith's language files** and are **not official
-  Terralith translations**. They are AI-assisted and not reviewed by native
-  speakers; proper names and some short renderings may coincide with
-  Terralith's official wording, while many differ. No Minecraft language file
-  is copied into this package, and no game-data tables are included.
+  does not name in its own language files), plus the names of **646 modded
+  biomes and structures (241 biomes + 405 structures) from 24 Horizon worldgen
+  mods** (see "Modded names" below). Modded names are referenced by
+  biome/structure id and translated for this project from their English display
+  names or from readable id-derived labels; they are not copies of those mods'
+  language files and are not their official translations. They are AI-assisted
+  (the 0.3.0 additions were translated by a local `qwen3.5:9b` model, one
+  language at a time) and not reviewed by native speakers; proper names and
+  some short renderings may coincide with the mods' official wording, while
+  many differ. No Minecraft language file is copied into this package, and no
+  game-data tables are included.
 - **Icon** `icon.png`: original artwork drawn for this project. No Mojang or
   upstream icons, textures or other artwork were used.
-- **Screenshots**: taken in local Horizon test worlds; in-game imagery belongs
-  to its respective authors (Mojang; and where present in a screenshot, the
-  installed mods such as Terralith or Tectonic). `05-terralith-title-zh_cn.png`
-  was captured with a locally installed Terralith mod and shows this mod's own
-  `zh_cn` translation of `terralith:forested_highlands` (森林高地), not
-  Terralith's official translation (林荫高地).
+- **Screenshots** (`screenshots/01..08-*.jpg`): captured in a local Horizon
+  test world with BSL Shaders v10.1.10 (not included); in-game imagery belongs
+  to its respective authors (Mojang; BSL Shaders by Capt Tatsu). The current
+  screenshots show a vanilla test world and contain no worldgen-mod content.
+  Earlier screenshots from the 0.2.0 and 0.1.x releases are kept in their
+  release tags.
 
-## Terralith
+## Modded names
 
-[Terralith](https://modrinth.com/mod/terralith) is created by Stardust Labs
-(https://www.stardustlabs.net) under the Stardust Labs License. This project
-is **unofficial** and is not affiliated with, sponsored or endorsed by
-Stardust Labs or the Terralith authors.
+The bundled name table identifies biomes and structures added by **24 Horizon
+worldgen mods**. **None of their code, worldgen data, data-pack files, assets,
+textures, models, sounds, language files or jars are included in this
+repository or its packages.** Only biome/structure ids and English labels (from
+the mods' own/upstream language files or readable names derived from the ids)
+are referenced, and the translations are this project's own AI-assisted text.
+The mods remain the work of their authors; this project is unofficial and
+unaffiliated with them.
 
-**No Terralith code, world-generation data, data-pack files, assets,
-textures, models, sounds, language files or jar are included in this
-repository or its packages.** No modified or converted Terralith data pack or
-Terralith mod is distributed here. To show a title when a player enters a
-Terralith biome or structure, this mod references Terralith's biome/structure
-ids and English display names (for example `biome.terralith.alpine_highlands`)
-and displays **its own translations** of those names. The translations were
-written for this project with AI assistance from the English names/ids; they
-are not copied from Terralith's language files and are not official
-translations. Terralith is credited and linked here as the source of the
-biomes and structures the titles identify.
+| Namespace | Mod | Biomes | Structures | Licence | Source |
+|---|---|---:|---:|---|---|
+| `regions_unexplored` | Regions Unexplored | 71 | 0 | MIT | <https://github.com/AdLf0208/regions_unexplored> |
+| `reterraforged` | TerraForged for Horizon | 17 | 0 | MIT | <https://github.com/TheApple05/TerraForged-Horizon> |
+| `terralith` | Terralith | 95 | 29 | Stardust Labs License | <https://modrinth.com/mod/terralith> |
+| `eternal_starlight` | Eternal Starlight | 15 | 0 | MIT | <https://github.com/AdLf0208/eternal_starlight> |
+| `twilightforest` | The Twilight Forest | 14 | 0 | LGPL-2.1-or-later | <https://github.com/AdLf0208/the_twilight_forest> |
+| `undergarden` | The Undergarden | 20 | 1 | MIT | <https://github.com/AdLf0208/the_undergarden> |
+| `the_bumblezone` | The Bumblezone | 9 | 33 | LGPL-3.0-only | <https://github.com/AdLf0208/the_bumblezone> |
+| `betterdeserttemples` | YUNG's Better Desert Temples | 0 | 1 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_desert_temples> |
+| `betterdungeons` | YUNG's Better Dungeons | 0 | 5 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_dungeons> |
+| `betterfortresses` | YUNG's Better Nether Fortresses | 0 | 1 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_nether_fortresses> |
+| `betterjungletemples` | YUNG's Better Jungle Temples | 0 | 1 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_jungle_temples> |
+| `bettermineshafts` | YUNG's Better Mineshafts | 0 | 13 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_mineshafts> |
+| `betteroceanmonuments` | YUNG's Better Ocean Monuments | 0 | 1 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_ocean_monuments> |
+| `betterstrongholds` | YUNG's Better Strongholds | 0 | 1 | LGPL-3.0-only | <https://github.com/AdLf0208/betterstrongholds> |
+| `betterwitchhuts` | YUNG's Better Witch Huts | 0 | 2 | LGPL-3.0-only | <https://github.com/AdLf0208/yungs_better_witch_huts> |
+| `repurposed_structures` | Repurposed Structures | 0 | 71 | LGPL-3.0-only | <https://github.com/AdLf0208/repurposed_structures> |
+| `mvs` | MVS — Moog's Voyager Structures | 0 | 130 | LGPL-3.0-only | <https://github.com/AdLf0208/mvs> |
+| `mns` | Moog's Nether Structures | 0 | 52 | LGPL-3.0-only | <https://github.com/AdLf0208/mns> |
+| `mss` | Moog's Soaring Structures | 0 | 35 | LGPL-3.0-only | <https://github.com/AdLf0208/mss> |
+| `mes` | MES — Moog's End Structures | 0 | 5 | LGPL-3.0-only | <https://github.com/AdLf0208/mes> |
+| `mostructures` | MoStructures | 0 | 21 | LGPL-3.0-only | <https://github.com/AdLf0208/mostructures> |
+| `underground_villages` | Underground Villages Mod | 0 | 1 | MIT | <https://github.com/AdLf0208/underground_villages> |
+| `spelunkery` | Spelunkery | 0 | 1 | LGPL-3.0-only | <https://github.com/lavoide/horizon-ports> |
+| `deeperdarker` | Deeper and Darker | 0 | 1 | GPL-3.0-only | <https://github.com/AdLf0208/deeperdarker> |
 
-If you are a rights holder and believe any content in this repository or a
-release package infringes your rights, please open an issue at
+Counts: **241 biomes + 405 structures = 646 modded names** from 24 mods. The
+licences are as recorded in the Horizon registry, or the project's own licence
+where a Horizon port is not listed there. English labels come from the mods' own
+or upstream language
+files where available, otherwise from readable names derived from the structure
+ids (a few normalised by hand). The labels and translations are this project's
+own AI-assisted text, not official names of those mods.
+
+If a rights holder believes any content in this repository or a release
+package infringes their rights, please open an issue at
 <https://github.com/Awin-G/horizon-travelers-titles/issues> (or contact the
 maintainer, Awin-G, via GitHub) and we will remove or revise the content
-promptly.
-
-## Takedown / rights-holder contact
-
-This is an unofficial compatibility and translation project. If Stardust Labs
-or any other rights holder objects to any Terralith names, translations or
-other content here, contact us via the issue tracker above and we will remove
-or adjust the affected content promptly. We do not require a formal process:
-a short message identifying the content is enough.
+promptly. A short message identifying the content is enough; no formal process
+is needed.
 
 ## Minecraft / Mojang
 

@@ -20,10 +20,14 @@ LANG = ROOT / "assets" / "travelers_titles" / "lang" / "en_us.json"
 OUT = ROOT / "src" / "own_names.rs"
 
 HEADER = """//! Generated from this project's own `assets/travelers_titles/lang/en_us.json` by
-//! `tools/gen_names.py`. These are the English display names this mod uses
-//! for Terralith biomes/structures (referenced by id) and the 52 vanilla structures;
-//! the server passes them as the fallback when the selected language has no entry.
-//! If an id is not in these tables, the caller falls back to a name derived from the id.
+//! `tools/gen_names.py`. These are the English display names this mod uses for
+//! modded biomes/structures (24 Horizon worldgen mods: Terralith, Regions
+//! Unexplored, TerraForged, Eternal Starlight, Twilight Forest, Undergarden, The
+//! Bumblezone, YUNG's Better mods, Repurposed Structures, Moog's structures,
+//! MoStructures, Spelunkery, Underground Villages, Deeper and Darker) and the 52
+//! vanilla structures; the server passes
+//! them as the fallback when the selected language has no entry. If an id is not
+//! in these tables, the caller falls back to a name derived from the id.
 """
 
 
@@ -54,14 +58,22 @@ def main() -> int:
     biomes: dict[str, str] = {}
     structures: dict[str, str] = {}
     for key, value in data.items():
-        if key.startswith("biome.terralith."):
-            biomes["terralith:" + key[len("biome.terralith.") :]] = value
-        elif key.startswith("structure.terralith."):
-            structures["terralith:" + key[len("structure.terralith.") :]] = value
-        elif key.startswith("structure.minecraft."):
-            structures["minecraft:" + key[len("structure.minecraft.") :]] = value
+        # Every bundled biome key except the vanilla ones (which come from the
+        # game) and every bundled structure key is one of our own names.
+        if key.startswith("biome.") and not key.startswith("biome.minecraft."):
+            rest = key[len("biome.") :]
+            if "." not in rest:
+                raise SystemExit(f"malformed biome key: {key}")
+            ns, path = rest.split(".", 1)
+            biomes[f"{ns}:{path}"] = value
+        elif key.startswith("structure."):
+            rest = key[len("structure.") :]
+            if "." not in rest:
+                raise SystemExit(f"malformed structure key: {key}")
+            ns, path = rest.split(".", 1)
+            structures[f"{ns}:{path}"] = value
     if not biomes or not structures:
-        raise SystemExit("en_us.json is missing Terralith/vanilla name entries")
+        raise SystemExit("en_us.json is missing biome/structure name entries")
     text = HEADER + table(biomes, "biome", "biome") + table(structures, "structure", "structure")
     OUT.write_text(text, encoding="utf-8")
     print(
